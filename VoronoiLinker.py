@@ -113,7 +113,7 @@ class TryAndPass():
 dict_timeAvg = {}
 dict_timeOutside = {}
 #    with ToTimeNs("aaa"):
-class ToTimeNs(): #Сдаюсь. Я не знаю, почему так лагает на больших деревьях. Но судя по замерам, это где-то за пределами VL.
+class ToTimeNs(): #Giving up. I don't know why large trees lag, but measurements show it is outside of VL.
     def __init__(self, name):
         self.name = name
         tpcn = perf_counter_ns()
@@ -142,10 +142,10 @@ dict_vlHhTranslations = {}
 
 dict_vlHhTranslations['ru_RU'] = {'author':"ugorek",    'vl':(5,0,0), 'created':"2024.02.29", 'trans':{'a':{}, 'Op':{}}} #self
 dict_vlHhTranslations['zh_CN'] = {'author':"chenpaner", 'vl':(4,0,0), 'created':"2023.12.15", 'trans':{'a':{}, 'Op':{}}} #https://github.com/ugorek000/VoronoiLinker/issues/21
-#dict_vlHhTranslations['aa_AA'] = #Кто же будет вторым?. И как скоро?
+#dict_vlHhTranslations['aa_AA'] = #Who will be the second language, and how soon?
 
 for dk in dict_vlHhTranslations:
-    exec(dk+f" = '{dk}'") #Когда будут языки с @variantcode (наверное никогда), тогда и можно будет париться.
+    exec(dk+f" = '{dk}'") #Revisit if languages with @variantcode ever appear.
 
 class VlTrMapForKey():
     def __init__(self, key, *, tc='a'):
@@ -198,7 +198,7 @@ class TranAnnotFromCls():
     def __getattr__(self, att):
         result = self.annot.keywords[att]
         return result if att!='items' else TranClsItemsUtil(result)
-def GetAnnotFromCls(cls, key): #Так вот где они прятались, в аннотациях. А я то уж потерял надежду, думал вручную придётся.
+def GetAnnotFromCls(cls, key): #Annotations are where the property definitions hide.
     return TranAnnotFromCls(cls.__annotations__[key])
 
 def GetPrefsRnaProp(att, inx=-1):
@@ -279,13 +279,13 @@ def SetPieData(self, toolData, prefs, col):
     def GetPiePref(name):
         return getattr(prefs, self.vlTripleName.lower()+name)
     toolData.isSpeedPie = GetPiePref("PieType")=='SPEED'
-    toolData.pieScale = GetPiePref("PieScale") #todo1v6 уже есть toolData.prefs, так что можно аннигилировать; и перевозюкать всё это пограмотнее. А ещё комментарий в SolderClsToolNames().
+    toolData.pieScale = GetPiePref("PieScale") #todo1v6: toolData.prefs already exists, so this can be removed and reworked more cleanly. See also the comment in SolderClsToolNames().
     toolData.pieDisplaySocketTypeInfo = GetPiePref("PieSocketDisplayType")
     toolData.pieDisplaySocketColor = GetPiePref("PieDisplaySocketColor")
     toolData.pieAlignment = GetPiePref("PieAlignment")
     toolData.uiScale = self.uiScale
     toolData.prefs = prefs
-    prefs.vaDecorColSkBack = col #Важно перед vaDecorColSk; см. VaUpdateDecorColSk().
+    prefs.vaDecorColSkBack = col #Must come before vaDecorColSk; see VaUpdateDecorColSk().
     prefs.vaDecorColSk = col
 
 class VlrtData:
@@ -295,7 +295,7 @@ class VlrtData:
 def VlrtRememberLastSockets(sko, ski):
     if sko:
         VlrtData.reprLastSkOut = repr(sko)
-        #ski без sko для VLRT бесполезен
+        #ski without sko is useless for VLRT
         if (ski)and(ski.id_data==sko.id_data):
             VlrtData.reprLastSkIn = repr(ski)
 def NewLinkHhAndRemember(sko, ski):
@@ -303,15 +303,15 @@ def NewLinkHhAndRemember(sko, ski):
     VlrtRememberLastSockets(sko, ski)
 
 
-def GetOpKmi(self, event): #Todo00 есть ли концепция или способ правильнее?
-    #Оператор может иметь несколько комбинаций вызова, все из которых будут одинаковы по ключу в `keymap_items`, поэтому перебираем всех вручную
+def GetOpKmi(self, event): #Todo00: is there a more proper concept or approach?
+    #An operator can have several call combinations that share the same key in `keymap_items`, so iterate over all of them manually.
     blid = getattr(bpy.types, self.bl_idname).bl_idname
     for li in GetUserKmNe().keymap_items:
         if li.idname==blid:
-            #Заметка: Искать и по соответствию самой клавише тоже, модификаторы тоже могут быть одинаковыми у нескольких вариантах вызова.
+            #Note: also match by the key itself; modifiers can be identical across several call variants.
             if (li.type==event.type)and(li.shift_ui==event.shift)and(li.ctrl_ui==event.ctrl)and(li.alt_ui==event.alt):
-                #Заметка: Могут быть и два идентичных хоткеев вызова, но Blender будет выполнять только один из них (по крайней мере для VL), тот, который будет первее в списке.
-                return li # Эта функция также выдаёт только первого в списке.
+                #Note: two identical hotkeys may exist, but Blender only runs one of them (at least for VL): the first in the list.
+                return li #This function also returns only the first one in the list.
 def GetSetOfKeysFromEvent(event, isSide=False):
     set_keys = {event.type}
     if event.shift:
@@ -329,21 +329,21 @@ def FtgGetTargetOrNone(ftg):
     return ftg.tar if ftg else None
 
 def MinFromFtgs(ftg1, ftg2):
-    if (ftg1)or(ftg2): #Если хотя бы один из них существует.
-        if not ftg2: #Если одного из них не существует,
+    if (ftg1)or(ftg2): #If at least one of them exists.
+        if not ftg2: #If one of them doesn't exist,
             return ftg1
-        elif not ftg1: # то остаётся однозначный выбор для второго.
+        elif not ftg1: #then the choice is unambiguous: the other one.
             return ftg2
-        else: #Иначе выбрать ближайшего.
+        else: #Otherwise pick the nearest.
             return ftg1 if ftg1.dist<ftg2.dist else ftg2
     return None
 
-def CheckUncollapseNodeAndReNext(nd, self, *, cond, flag=None): #Как же я презираю свёрнутые ноды.
+def CheckUncollapseNodeAndReNext(nd, self, *, cond, flag=None): #Collapsed nodes are a constant source of trouble.
     if (nd.hide)and(cond):
-        nd.hide = False #Заметка: Осторожнее с вечным циклом в топологии NextAssignmentTool.
-        #Алерт! type='DRAW_WIN' вызывает краш для некоторых редких деревьев со свёрнутыми нодами! Было бы неплохо забагрепортить бы это, если бы ещё знать как это отловить.
+        nd.hide = False #Note: beware of infinite loops in the NextAssignmentTool topology.
+        #Alert! type='DRAW_WIN' crashes for some rare trees with collapsed nodes! Worth a bug report if a way to catch it is found.
         bpy.ops.wm.redraw_timer(type='DRAW', iterations=0)
-        #todo0 стоит перерисовывать только один раз, если было раскрыто несколько нодов подряд; но без нужды. Если таковое случилось, то у этого инструмента хреновая топология поиска.
+        #todo0: redraw only once if several nodes were uncollapsed in a row; not needed for now. If that happens, the tool's search topology is poor.
         self.NextAssignmentRoot(flag)
 
 class LyAddQuickInactiveCol():
@@ -362,7 +362,7 @@ def LyAddLeftProp(where, who, att, active=True):
     row.prop(who, att)
     row.active = active
 
-def LyAddDisclosureProp(where, who, att, *, txt=None, active=True, isWide=False): #Заметка: Не может на всю ширину, если where -- row.
+def LyAddDisclosureProp(where, who, att, *, txt=None, active=True, isWide=False): #Note: cannot span the full width if `where` is a row.
     tgl = getattr(who, att)
     rowMain = where.row(align=True)
     rowProp = rowMain.row(align=True)
@@ -411,7 +411,7 @@ def LyAddNiceColorProp(where, who, att, align=False, txt="", ico='NONE', decor=3
 def LyAddKeyTxtProp(where, prefs, att):
     rowProp = where.row(align=True)
     LyAddNiceColorProp(rowProp, prefs, att)
-    #Todo0 я так и не врубился как пользоваться вашими prop event'ами, жуть какая-то. Помощь извне не помешала бы.
+    #Todo0: unclear how to use prop events here; outside help would be welcome.
     with LyAddQuickInactiveCol(rowProp) as row:
         row.operator('wm.url_open', text="", icon='URL').url="https://docs.blender.org/api/current/bpy_types_enum_items/event_type_items.html#:~:text="+getattr(prefs, att)
 
@@ -433,7 +433,7 @@ def LyAddTxtAsEtb(where, txt):
     col = row.column(align=True)
     for li in txt.split("\n")[:-1]:
         col.label(text=li, translate=False)
-def LyAddEtb(where): #"Вы дебагов фиксите? Нет, только нахожу."
+def LyAddEtb(where): #"Fixing bugs? No, only finding them."
     import traceback
     LyAddTxtAsEtb(where, traceback.format_exc())
 
@@ -448,14 +448,14 @@ def GetSkColorRaw(sk):
     if sk.bl_idname=='NodeSocketUndefined':
         return (1.0, 0.2, 0.2, 1.0)
     elif hasattr(sk,'draw_color'):
-        return sk.draw_color(bpy.context, sk.node) #Заметка: Если нужно будет избавиться от всех `bpy.` и пронести честный путь всех context'ов, то сначала подумать об этом.
+        return sk.draw_color(bpy.context, sk.node) #Note: if all `bpy.` usages are ever removed in favor of explicit contexts, think about this first.
     elif hasattr(sk,'draw_color_simple'):
         return sk.draw_color_simple()
     else:
         return (1, 0, 1, 1)
-def GetSkColSafeTup4(sk): #Не брать прозрачность от сокетов; и избавляться от отрицательных значений, что могут быть у аддонских сокетов.
+def GetSkColSafeTup4(sk): #Ignore socket alpha; also discard negative values that addon sockets may have.
     return OpaqueCol3Tup4(MaxCol4Tup4(GetSkColorRaw(sk)))
-dict_skTypeHandSolderingColor = { #Для VQMT.
+dict_skTypeHandSolderingColor = { #For VQMT.
     'BOOLEAN':    (0.800000011920929,   0.6499999761581421,  0.8399999737739563,  1.0),
     'COLLECTION': (0.9599999785423279,  0.9599999785423279,  0.9599999785423279,  1.0),
     'RGBA':       (0.7799999713897705,  0.7799999713897705,  0.1599999964237213,  1.0),
@@ -488,14 +488,14 @@ def SolderThemeCols(themeNe):
     def MixThCol(col1, col2, fac=0.4): #\source\blender\editors\space_node\node_draw.cc : node_draw_basis() : "Header"
         return col1*(1-fac)+col2*fac
     SoldThemeCols.node_backdrop4 = Col4(themeNe.node_backdrop)
-    SoldThemeCols.node_backdrop4pw = GetNiceColNone(SoldThemeCols.node_backdrop4) #Для Ctrl-F: оно используется, см ниже `+"4pw"`.
+    SoldThemeCols.node_backdrop4pw = GetNiceColNone(SoldThemeCols.node_backdrop4) #For Ctrl-F: used below via `+"4pw"`.
     for pr in themeNe.bl_rna.properties:
         dnf = pr.identifier
         if dnf.endswith("_node"):
             col4 = MixThCol(SoldThemeCols.node_backdrop4, Col4(OpaqueCol3Tup4(getattr(themeNe, dnf))))
             setattr(SoldThemeCols, dnf+"4", col4)
             setattr(SoldThemeCols, dnf+"4pw", GetNiceColNone(col4))
-            setattr(SoldThemeCols, dnf+"3", Vec(col4[:3])) #Для vptRvEeIsSavePreviewResults.
+            setattr(SoldThemeCols, dnf+"3", Vec(col4[:3])) #For vptRvEeIsSavePreviewResults.
 def GetNdThemeNclassCol(ndTar):
     if ndTar.bl_idname=='ShaderNodeMix':
         match ndTar.data_type:
@@ -503,7 +503,7 @@ def GetNdThemeNclassCol(ndTar):
             case 'VECTOR': return SoldThemeCols.vector_node4pw
             case _:        return SoldThemeCols.converter_node4pw
     else:
-        return getattr(SoldThemeCols, SoldThemeCols.dict_mapNcAtt.get(BNode.GetFields(ndTar).typeinfo.contents.nclass, 'node_backdrop')+"4pw")
+        return getattr(SoldThemeCols, SoldThemeCols.dict_mapNcAtt.get(GetNodeClassSafe(ndTar), 'node_backdrop')+"4pw")
 
 def GetBlackAlphaFromCol(col, *, pw):
     return ( 1.0-max(max(col[0], col[1]), col[2]) )**pw
@@ -515,7 +515,7 @@ class VlDrawData():
     shaderArea = None
     worldZoom = 0.0
     def DrawPathLL(self, vpos, vcol, *, wid):
-        gpu.state.blend_set('ALPHA') #Рисование текста сбрасывает метку об альфе, поэтому устанавливается каждый раз.
+        gpu.state.blend_set('ALPHA') #Drawing text resets the alpha blend state, so it is set every time.
         self.shaderLine.bind()
         self.shaderLine.uniform_float('lineWidth', wid)
         self.shaderLine.uniform_float('viewportSize', gpu.state.viewport_get()[2:4])
@@ -524,7 +524,7 @@ class VlDrawData():
         gpu.state.blend_set('ALPHA')
         self.shaderArea.bind()
         self.shaderArea.uniform_float('color', col)
-        #todo2v6 выяснить как или сделать сглаживание для полигонов тоже.
+        #todo2v6: find out how to smooth polygons as well.
         gpu_extras.batch.batch_for_shader(self.shaderArea, type='TRI_FAN', content={'pos':vpos}).draw(self.shaderArea)
     def VecUiViewToReg(self, vec):
         vec = vec*self.uiScale
@@ -533,7 +533,7 @@ class VlDrawData():
     def DrawRectangle(self, bou1, bou2, col):
         self.DrawAreaFanLL(( (bou1[0],bou1[1]), (bou2[0],bou1[1]), (bou2[0],bou2[1]), (bou1[0],bou2[1]) ), col)
     def DrawCircle(self, loc, rad, *, resl=54, col=tup_whiteCol4):
-        #Первая вершина гордо в центре, остальные по кругу. Нужно чтобы артефакты сглаживания были красивыми в центр, а не наклонёнными в куда-то бок
+        #The first vertex is in the center, the rest around it, so smoothing artifacts radiate nicely from the center instead of leaning to one side.
         self.DrawAreaFanLL(( (loc[0],loc[1]), *[ (loc[0]+rad*cos(cyc*2.0*pi/resl), loc[1]+rad*sin(cyc*2.0*pi/resl)) for cyc in range(resl+1) ] ), col)
     def DrawRing(self, pos, rad, *, wid, resl=16, col=tup_whiteCol4, spin=0.0):
         vpos = tuple( ( rad*cos(cyc*2*pi/resl+spin)+pos[0], rad*sin(cyc*2*pi/resl+spin)+pos[1] ) for cyc in range(resl+1) )
@@ -546,8 +546,8 @@ class VlDrawData():
     def __init__(self, context, cursorLoc, uiScale, prefs):
         self.shaderLine = gpu.shader.from_builtin('POLYLINE_SMOOTH_COLOR')
         self.shaderArea = gpu.shader.from_builtin('UNIFORM_COLOR')
-        #self.shaderLine.uniform_float('lineSmooth', True) #Нет нужды, по умолчанию True.
-        self.fontId = blf.load(prefs.dsFontFile) #Постоянная установка шрифта нужна чтобы шрифт не исчезал при смене темы оформления.
+        #self.shaderLine.uniform_float('lineSmooth', True) #Not needed, True by default.
+        self.fontId = blf.load(prefs.dsFontFile) #The font must be set constantly so it doesn't disappear when the theme changes.
         ##
         self.whereActivated = context.space_data
         self.uiScale = uiScale
@@ -573,20 +573,20 @@ def DrawVlSocketArea(drata, sk, bou, col):
     pos1 = drata.VecUiViewToReg(Vec2( (loc.x,               bou[0]) ))
     pos2 = drata.VecUiViewToReg(Vec2( (loc.x+sk.node.width, bou[1]) ))
     if drata.dsIsColoredSkArea:
-        col[3] = drata.dsSocketAreaAlpha #Заметка: Сюда всегда приходит плотный цвет; так что можно не домножать, а перезаписывать.
+        col[3] = drata.dsSocketAreaAlpha #Note: an opaque color always arrives here, so it can be overwritten instead of multiplied.
     else:
         col = drata.dsUniformColor
     drata.DrawRectangle(pos1, pos2, col)
-def DrawVlWidePoint(drata, loc, *, col1=Col4(tup_whiteCol4), col2=tup_whiteCol4, resl=54, forciblyCol=False): #"forciblyCol" нужен только для DrawDebug'а.
+def DrawVlWidePoint(drata, loc, *, col1=Col4(tup_whiteCol4), col2=tup_whiteCol4, resl=54, forciblyCol=False): #"forciblyCol" is only needed for DrawDebug.
     if not(drata.dsIsColoredPoint or forciblyCol):
         col1 = col2 = drata.dsUniformColor
     drata.DrawWidePoint(drata.VecUiViewToReg(loc), radHh=( (6*drata.dsPointScale*drata.worldZoom)**2+10 )**0.5, col1=col1, col2=col2, resl=resl)
 
 def DrawMarker(drata, loc, col, *, style):
-    fac = GetBlackAlphaFromCol(col, pw=1.5)*0.625 #todo1v6 неэстетично выглядящие цвета маркера между ярким и чёрным; нужно что-нибудь с этим придумать.
-    colSh = (fac, fac, fac, 0.5) #Тень
-    colHl = (0.65, 0.65, 0.65, max(max(col[0],col[1]),col[2])*0.9/(3.5, 5.75, 4.5)[style]) #Прозрачная белая обводка
-    colMt = (col[0], col[1], col[2], 0.925) #Цветная основа
+    fac = GetBlackAlphaFromCol(col, pw=1.5)*0.625 #todo1v6: colors between bright and black look unaesthetic; needs a fix.
+    colSh = (fac, fac, fac, 0.5) #Shadow
+    colHl = (0.65, 0.65, 0.65, max(max(col[0],col[1]),col[2])*0.9/(3.5, 5.75, 4.5)[style]) #Transparent white outline
+    colMt = (col[0], col[1], col[2], 0.925) #Colored base
     resl = (16, 16, 5)[style]
     ##
     drata.DrawRing((loc[0]+1.5, loc[1]+3.5), 9.0, wid=3.0, resl=resl, col=colSh)
@@ -595,8 +595,8 @@ def DrawMarker(drata, loc, col, *, style):
         resl = (16, 4, 16)[style]
         drata.DrawRing((loc[0],     loc[1]+5.0), 9.0, wid=3.0, resl=resl, col=col, spin=spin)
         drata.DrawRing((loc[0]-5.0, loc[1]-3.5), 9.0, wid=3.0, resl=resl, col=col, spin=spin)
-    DrawMarkerBacklight(pi/resl, colHl) #Маркер рисуется с артефактами "дырявых пикселей". Закостылить их дублированной отрисовкой с вращением.
-    DrawMarkerBacklight(0.0,     colHl) #Но из-за этого нужно уменьшать альфу белой обводки в два раза.
+    DrawMarkerBacklight(pi/resl, colHl) #The marker is drawn with "holey pixel" artifacts; work around them by drawing twice with a rotation.
+    DrawMarkerBacklight(0.0,     colHl) #Because of that the white outline alpha must be halved.
     drata.DrawRing((loc[0],     loc[1]+5.0), 9.0, wid=1.0, resl=resl, col=colMt)
     drata.DrawRing((loc[0]-5.0, loc[1]-3.5), 9.0, wid=1.0, resl=resl, col=colMt)
 def DrawVlMarker(drata, loc, *, ofsHh, col):
@@ -612,20 +612,20 @@ def DrawFramedText(drata, pos1, pos2, txt, *, siz, adj, colTx, colFr, colBg):
     pos2x = ps2x = pos2[0]
     pos2y = ps2y = pos2[1]
     blur = 5
-    #Рамка для текста:
+    #Text frame:
     match drata.dsFrameDisplayType:
-        case 2: #Красивая рамка
+        case 2: #Fancy frame
             gradResl = 12
             gradStripHei = (pos2y-pos1y)/gradResl
-            #Градиентный прозрачностью фон:
+            #Background with gradient transparency:
             LFx = lambda x,a,b: ((x+b)/(b+1))**0.6*(1-a)+a
             for cyc in range(gradResl):
                 drata.DrawRectangle( (pos1x, pos1y+cyc*gradStripHei),
                                      (pos2x, pos1y+cyc*gradStripHei+gradStripHei),
                                      (colBg[0]/2, colBg[1]/2, colBg[2]/2, LFx(cyc/gradResl,0.2,0.05)*colBg[3]) )
-            #Яркая основная обводка:
-            drata.DrawPathLL((pos1, (pos2x,pos1y), pos2, (pos1x,pos2y), pos1), (colFr,)*5, wid=1.0) #Омг, если colFr[0]==-1, то результат будет содержать комплексные числа. Чзх там происходит?
-            #Дополнительная мягкая обводка (вместе с уголками), придающая красоты:
+            #Bright main outline:
+            drata.DrawPathLL((pos1, (pos2x,pos1y), pos2, (pos1x,pos2y), pos1), (colFr,)*5, wid=1.0) #Warning: if colFr[0]==-1 the result contains complex numbers. Unclear why.
+            #Additional soft outline (with corners) for extra polish:
             ps1x += .25
             ps1y += .25
             ps2x -= .25
@@ -634,22 +634,22 @@ def DrawFramedText(drata, pos1, pos2, txt, *, siz, adj, colTx, colFr, colBg):
             vpos = (  (ps1x, ps1y-ofs),  (ps2x, ps1y-ofs),  (ps2x+ofs, ps1y),  (ps2x+ofs, ps2y),
                       (ps2x, ps2y+ofs),  (ps1x, ps2y+ofs),  (ps1x-ofs, ps2y),  (ps1x-ofs, ps1y),  (ps1x, ps1y-ofs)  )
             drata.DrawPathLL( vpos, ((colFr[0], colFr[1], colFr[2], 0.375),)*9, wid=1.0)
-        case 1: #Для тех, кому не нравится красивая рамка. И чем им она не понравилась?.
+        case 1: #For those who dislike the fancy frame.
             drata.DrawRectangle( (pos1x, pos1y), (pos2x, pos2y), (colBg[0]/2.4, colBg[1]/2.4, colBg[2]/2.4, 0.8*colBg[3]) )
             drata.DrawPathLL((pos1, (pos2x,pos1y), pos2, (pos1x,pos2y), pos1), ((0.1, 0.1, 0.1, 0.95),)*5, wid=1.0)
-    #Текст:
+    #Text:
     fontId = drata.fontId
     blf.size(fontId, siz)
     dim = blf.dimensions(fontId, txt)
     cen = ( (pos1x+pos2x)/2, (pos1y+pos2y)/2 )
     blf.position(fontId, cen[0]-dim[0]/2, cen[1]+adj, 0)
     blf.enable(fontId, blf.SHADOW)
-    #Подсветка для тёмных сокетов:
+    #Highlight for dark sockets:
     blf.shadow_offset(fontId, 1, -1)
     blf.shadow(fontId, blur, 1.0, 1.0, 1.0, GetBlackAlphaFromCol(colTx, pw=3.0)*0.75)
     blf.color(fontId, 0.0, 0.0, 0.0, 0.0)
     blf.draw(fontId, txt)
-    #Сам текст:
+    #The text itself:
     if drata.dsIsAllowTextShadow:
         col = drata.dsShadowCol
         blf.shadow_offset(fontId, drata.dsShadowOffset[0], drata.dsShadowOffset[1])
@@ -660,26 +660,26 @@ def DrawFramedText(drata, pos1, pos2, txt, *, siz, adj, colTx, colFr, colBg):
     blf.draw(fontId, txt)
     return (pos2x-pos1x, pos2y-pos1y)
 
-def DrawWorldText(drata, pos, ofsHh, text, *, colText, colBg, fontSizeOverwrite=0): #fontSizeOverwrite нужен только для vptRvEeSksHighlighting.
+def DrawWorldText(drata, pos, ofsHh, text, *, colText, colBg, fontSizeOverwrite=0): #fontSizeOverwrite is only needed for vptRvEeSksHighlighting.
     siz = drata.dsFontSize*(not fontSizeOverwrite)+fontSizeOverwrite
     blf.size(drata.fontId, siz)
-    #Высота от "текста по факту" не вычисляется, потому что тогда каждая рамка каждый раз будет разной высоты.
-    #Спецсимвол нужен, как "общий случай", чтобы покрыть максимальную высоту. Остальные символы нужны для особых шрифтов, что могут быть выше чем "█".
+    #Height is not computed from the actual text, otherwise every frame would have a different height.
+    #The special character covers the maximum height in the general case; the other characters are for special fonts that may be taller than "█".
     dimDb = (blf.dimensions(drata.fontId, text)[0], blf.dimensions(drata.fontId, "█GJKLPgjklp!?")[1])
     pos = drata.VecUiViewToReg(pos)
     frameOffset = drata.dsFrameOffset
     ofsGap = 10
     pos = (pos[0]-(dimDb[0]+frameOffset+ofsGap)*(ofsHh[0]<0)+(frameOffset+1)*(ofsHh[0]>-1), pos[1]+frameOffset)
-    #Я уже нахрен забыл, что я намудрил и как оно работает; но оно работает -- вот и славно, "работает -- не трогай":
-    placePosY = round( (dimDb[1]+frameOffset*2)*ofsHh[1] ) #Без округления красивость горизонтальных линий пропадет.
+    #Not entirely sure how this works anymore, but it works, so leave it alone:
+    placePosY = round( (dimDb[1]+frameOffset*2)*ofsHh[1] ) #Without rounding, horizontal lines lose their crispness.
     pos1 = (pos[0]+ofsHh[0]-frameOffset,               pos[1]+placePosY-frameOffset)
     pos2 = (pos[0]+ofsHh[0]+ofsGap+dimDb[0]+frameOffset, pos[1]+placePosY+dimDb[1]+frameOffset)
     ##
     return DrawFramedText(drata, pos1, pos2, text, siz=siz, adj=dimDb[1]*drata.dsManualAdjustment, colTx=PowerArr4(colText, pw=1/1.975), colFr=PowerArr4(colBg, pw=1/1.5), colBg=colBg)
 
-def DrawVlSkText(drata, pos, ofsHh, ftg, *, fontSizeOverwrite=0): #Заметка: `pos` всегда ради drata.cursorLoc, но см. vptRvEeSksHighlighting.
+def DrawVlSkText(drata, pos, ofsHh, ftg, *, fontSizeOverwrite=0): #Note: `pos` is always for drata.cursorLoc, but see vptRvEeSksHighlighting.
     if not drata.dsIsDrawText:
-        return (1, 0) #'1' нужен для сохранения информации направления для позиции маркеров.
+        return (1, 0) #'1' preserves the direction information for marker positions.
     if drata.dsIsColoredText:
         colText = GetSkColSafeTup4(ftg.tar)
         colBg = MaxCol4Tup4(GetSkColorRaw(ftg.tar))
@@ -714,11 +714,11 @@ def DrawDebug(self, drata):
         DrawVlWidePoint(drata, list_ftgSksOut[0].pos, col1=col, col2=col, resl=4, forciblyCol=True)
         DebugTextDraw(drata.VecUiViewToReg(list_ftgSksOut[0].pos), "Nearest socketOut here", 0.75, 0.75, 1)
 
-def TemplateDrawNodeFull(drata, ftgNd, *, side=1): #Шаблон переосмыслен; ура. Теперь он стал похожим на все остальные.. По крайней мере нет спагетти-кода из прошлых версий.
-    #todo1v6 шаблон только по одному ftg, нет разбивки по слоям, два вызова будут рисовать точку с палкой от одного над текстом другого.
+def TemplateDrawNodeFull(drata, ftgNd, *, side=1): #Template reworked; it now resembles all the others and no longer is spaghetti code.
+    #todo1v6: the template handles only one ftg and has no layering; two calls would draw the dot and stick of one over the text of the other.
     if ftgNd:
         ndTar = ftgNd.tar
-        if drata.dsIsColoredNodes: #Что ж.. всё-таки теперь у нода есть цвет; благодаря ctypes.
+        if drata.dsIsColoredNodes: #Nodes now have a color, thanks to ctypes.
             colLn = GetNdThemeNclassCol(ndTar)
             colPt = colLn
             colTx = colLn
@@ -734,18 +734,18 @@ def TemplateDrawNodeFull(drata, ftgNd, *, side=1): #Шаблон переосм�
         if (drata.dsIsDrawText)and(drata.dsIsDrawNodeNameLabel):
             DrawWorldText(drata, drata.cursorLoc, (drata.dsDistFromCursor*side, -0.5), ndTar.label if ndTar.label else ndTar.bl_rna.name, colText=colTx, colBg=colTx)
     elif drata.dsIsDrawPoint:
-        col = tup_whiteCol4 #Единственный оставшийся неопределённый цвет. 'dsCursorColor' здесь по задумке не подходит (весь аддон ради сокетов, ок да?.).
+        col = tup_whiteCol4 #The only remaining undefined color. 'dsCursorColor' doesn't fit here by design (the whole addon is about sockets).
         DrawVlWidePoint(drata, drata.cursorLoc, col1=Col4(col), col2=col)
 
-#Высокоуровневый шаблон рисования для сокетов. Теперь в названии есть "Sk", поскольку ноды полноценно вошли в VL.
-#Пользоваться этим шаблоном невероятно кайфово, после того хардкора что был в старых версиях (даже не заглядывайте туда, там около-ад).
-def TemplateDrawSksToolHh(drata, *args_ftgSks, sideMarkHh=1, isDrawText=True, isClassicFlow=False, isDrawMarkersMoreTharOne=False): #Ура, шаблон переосмыслен. По ощущениям, лучше не стало.
+#High-level drawing template for sockets. The name now contains "Sk" since nodes are fully part of VL.
+#Much nicer to use than the old versions' approach.
+def TemplateDrawSksToolHh(drata, *args_ftgSks, sideMarkHh=1, isDrawText=True, isClassicFlow=False, isDrawMarkersMoreTharOne=False): #Template reworked.
     def GetPosFromFtg(ftg):
         return ftg.pos+Vec2((drata.dsPointOffsetX*ftg.dir, 0.0))
     list_ftgSks = [ar for ar in args_ftgSks if ar]
     cursorLoc = drata.cursorLoc
-    #Отсутствие целей
-    if not list_ftgSks: #Удобно получается использовать шаблон только ради ныне несуществующего DrawDoubleNone() путём отправки в args_ftgSks `None, None`.
+    #No targets
+    if not list_ftgSks: #The template can be used just for the now-nonexistent DrawDoubleNone() by passing `None, None` in args_ftgSks.
         col = drata.dsCursorColor if drata.dsIsColoredPoint else drata.dsUniformColor
         isPair = length(args_ftgSks)==2
         vec = Vec2((drata.dsPointOffsetX*0.75, 0)) if (isPair)and(isClassicFlow) else Vec2((0.0, 0.0))
@@ -756,18 +756,18 @@ def TemplateDrawSksToolHh(drata, *args_ftgSks, sideMarkHh=1, isDrawText=True, is
             if (isPair)and(isClassicFlow):
                 DrawVlWidePoint(drata, cursorLoc+vec, col1=col, col2=col)
         return
-    #Линия классического потока
+    #Classic flow line
     if (isClassicFlow)and(drata.dsIsDrawLine)and(length(list_ftgSks)==2):
         ftg1 = list_ftgSks[0]
         ftg2 = list_ftgSks[1]
-        if ftg1.dir*ftg2.dir<0: #Для VMLT, чтобы не рисовать для двух его сокетов, что оказались с одной стороны.
+        if ftg1.dir*ftg2.dir<0: #For VMLT, to avoid drawing for two sockets that ended up on the same side.
             if drata.dsIsColoredLine:
                 col1 = GetSkColSafeTup4(ftg1.tar)
                 col2 = GetSkColSafeTup4(ftg2.tar)
             else:
                 col1 = col2 = drata.dsUniformColor
             DrawWorldStick(drata, GetPosFromFtg(ftg1), GetPosFromFtg(ftg2), col1, col2)
-    #Основное:
+    #Main part:
     isOne = length(list_ftgSks)==1
     for ftg in list_ftgSks:
         if (drata.dsIsDrawLine)and( (not isClassicFlow)or(isOne and drata.dsIsAlwaysLine) ):
@@ -781,12 +781,12 @@ def TemplateDrawSksToolHh(drata, *args_ftgSks, sideMarkHh=1, isDrawText=True, is
             DrawVlSocketArea(drata, ftg.tar, ftg.boxHeiBound, Col4(GetSkColSafeTup4(ftg.tar)))
         if drata.dsIsDrawPoint:
             DrawVlWidePoint(drata, GetPosFromFtg(ftg), col1=Col4(MaxCol4Tup4(GetSkColorRaw(ftg.tar))), col2=Col4(GetSkColSafeTup4(ftg.tar)))
-    #Текст
-    if isDrawText: #Текст должен быть над всеми остальными ^.
+    #Text
+    if isDrawText: #Text must be above everything else.
         list_ftgSksIn = [ftg for ftg in list_ftgSks if ftg.dir<0]
         list_ftgSksOut = [ftg for ftg in list_ftgSks if ftg.dir>0]
         soldOverrideDir = abs(sideMarkHh)>1 and (1 if sideMarkHh>0 else -1)
-        for list_ftgs in list_ftgSksIn, list_ftgSksOut: #"Накапливать", гениально! Головная боль со спагетти-кодом исчезла.
+        for list_ftgs in list_ftgSksIn, list_ftgSksOut: #Accumulate: this removed the spaghetti code.
             hig = length(list_ftgs)-1
             for cyc, ftg in enumerate(list_ftgs):
                 ofsY = 0.75*hig-1.5*cyc
@@ -794,11 +794,11 @@ def TemplateDrawSksToolHh(drata, *args_ftgSks, sideMarkHh=1, isDrawText=True, is
                 frameDim = DrawVlSkText(drata, cursorLoc, (drata.dsDistFromCursor*dir, ofsY-0.5), ftg)
                 if (drata.dsIsDrawMarker)and( (ftg.tar.vl_sold_is_final_linked_cou)and(not isDrawMarkersMoreTharOne)or(ftg.tar.vl_sold_is_final_linked_cou>1) ):
                     DrawVlMarker(drata, cursorLoc, ofsHh=(frameDim[0]*dir, frameDim[1]*ofsY), col=GetSkColSafeTup4(ftg.tar))
-    #Точка под курсором для классического потока
+    #Point under the cursor for the classic flow
     if (isClassicFlow and isOne)and(drata.dsIsDrawPoint):
         DrawVlWidePoint(drata, cursorLoc, col1=drata.dsCursorColor, col2=drata.dsCursorColor)
 
-#Todo0SF Головная боль с "проскальзывающими кадрами"!! Debug, Collapse, Alt, и вообще везде.
+#Todo0SF: "skipped frames" problem! Debug, Collapse, Alt, and everywhere else.
 
 class TestDraw:
     @classmethod
@@ -826,11 +826,11 @@ class TestDraw:
         from math import atan2
         stNe = bpy.types.SpaceNodeEditor
         if stNe.nsCur!=stNe.nsReg:
-            #Выключить и включить заново:
+            #Turn off and on again:
             Prefs().dsIsTestDrawing = False
-            #Чума топология!
+            #Odd topology!
             Prefs().dsIsTestDrawing = True
-            return #Не знаю, обязательно ли выходить.
+            return #Not sure whether the return is required.
         drata = VlDrawData(context, context.space_data.cursor_location, context.preferences.system.dpi/72, Prefs())
         cls.ctView2d = View2D.GetFields(context.region.view2d)
         drata.worldZoom = cls.ctView2d.GetZoom()
@@ -856,7 +856,7 @@ class TestDraw:
         cursorReg = drata.VecUiViewToReg(drata.cursorLoc)
         vec = cursorReg-Vec2((500,500))
         drata.DrawRing((500,500), vec.length, wid=cursorReg.x/200, resl=max(3, int(cursorReg.y/20)), col=tup_whiteCol4, spin=pi/2-atan2(vec.x, vec.y))
-        #Бардак:
+        #Mess:
         center = Vec2((context.region.width/2, context.region.height/2))
         txt = "a.¯\_(- _-)_/¯"
         DrawFramedText(drata, (300,300), (490,330), txt, siz=24, adj=(555-525)*-.2, colTx=tup_whiteCol4, colFr=tup_whiteCol4, colBg=tup_whiteCol4)
@@ -886,13 +886,13 @@ class TestDraw:
         import gpu_extras.presets; gpu_extras.presets.draw_circle_2d((256,256),(1,1,1,1),10)
         ##
         cls.time += 0.01
-        bpy.context.space_data.backdrop_zoom = bpy.context.space_data.backdrop_zoom #Огонь. Но есть ли более "прямой" способ? Хвалёный area.tag_redraw() что-то не работает.
+        bpy.context.space_data.backdrop_zoom = bpy.context.space_data.backdrop_zoom #Works. Is there a more direct way? The usual area.tag_redraw() does not seem to work here.
 
 class VoronoiOpTool(bpy.types.Operator):
-    bl_options = {'UNDO'} #Вручную созданные линки undo'тся, так что и в VL ожидаемо тоже. И вообще для всех.
+    bl_options = {'UNDO'} #Manually created links support undo, so VL is expected to as well (for all tools).
     @classmethod
     def poll(cls, context):
-        return context.area.type=='NODE_EDITOR' #Не знаю, зачем это нужно, но пусть будет.
+        return context.area.type=='NODE_EDITOR' #Not sure why this is needed, but keep it.
 
 class VoronoiToolFillers: #-1
     usefulnessForCustomTree = None
@@ -915,15 +915,15 @@ class VoronoiToolRoot(VoronoiOpTool, VoronoiToolFillers): #0
     usefulnessForNoneTree = False
     canDrawInAddonDiscl = True
     canDrawInAppearance = False
-    #Всегда неизбежно происходит кликанье в редакторе деревьев, где обитают ноды, поэтому для всех инструментов
+    #Clicking always happens in the node tree editor, so for all tools
     isPassThrough: bpy.props.BoolProperty(name="Pass through node selecting", default=False, description="Clicking over a node activates selection, not the tool")
     def CallbackDrawRoot(self, drata, context):
-        if drata.whereActivated!=context.space_data: #Нужно, чтобы рисовалось только в активном редакторе, а не во всех у кого открыто то же самое дерево.
+        if drata.whereActivated!=context.space_data: #Needed so drawing happens only in the active editor, not in every editor showing the same tree.
             return
-        drata.worldZoom = self.ctView2d.GetZoom() #Получает каждый раз из-за EdgePan'а и колеса мыши. Раньше можно было бы обойтись и одноразовой пайкой.
+        drata.worldZoom = self.ctView2d.GetZoom() #Fetched every time because of EdgePan and the mouse wheel. Previously a one-time assignment was enough.
         if self.prefs.dsIsFieldDebug:
             DrawDebug(self, drata)
-        if self.tree: #Теперь для никакого дерева признаки жизни можно не подавать; выключено в связи с головной болью топологии, и пропуска инструмента для передачи хоткея в аддонских деревьях (?).
+        if self.tree: #Trees that don't exist no longer show signs of life; disabled due to topology issues and passing the hotkey through in addon trees (?).
             self.CallbackDrawTool(drata)
     def ToolGetNearestNodes(self, includePoorNodes=False):
         return GetNearestNodesFtg(self.tree.nodes[:], self.cursorLoc, self.uiScale, includePoorNodes)
@@ -934,7 +934,7 @@ class VoronoiToolRoot(VoronoiOpTool, VoronoiToolFillers): #0
             try:
                 self.NextAssignmentTool(flag, self.prefs, self.tree)
             except:
-                EdgePanData.isWorking = False #Сейчас актуально только для VLT. Возможно стоит сделать ~self.ErrorToolProc, и в VLT "давать заднюю".
+                EdgePanData.isWorking = False #Currently only relevant for VLT. Consider making ~self.ErrorToolProc and letting VLT back off.
                 bpy.types.SpaceNodeEditor.draw_handler_remove(self.handle, 'WINDOW')
                 raise
     def ModalMouseNext(self, event, prefs):
@@ -952,18 +952,18 @@ class VoronoiToolRoot(VoronoiOpTool, VoronoiToolFillers): #0
         self.ModalTool(event, self.prefs)
         if not self.ModalMouseNext(event, self.prefs):
             return {'RUNNING_MODAL'}
-        #* Здесь начинается завершение инструмента *
+        #* Tool shutdown starts here *
         EdgePanData.isWorking = False
-        if event.type=='ESC': #Собственно то, что и должна делать клавиша побега.
+        if event.type=='ESC': #What the escape key is supposed to do.
             return {'CANCELLED'}
-        with TryAndPass(): #Он может оказаться уже удалённым, см. второй такой.
+        with TryAndPass(): #It may already be deleted; see the second occurrence.
             bpy.types.SpaceNodeEditor.draw_handler_remove(self.handle, 'WINDOW')
         tree = self.tree
         if not tree:
             return {'FINISHED'}
         RestoreCollapsedNodes(tree.nodes)
-        if (tree)and(tree.bl_idname=='NodeTreeUndefined'): #Если дерево нодов от к.-н. аддона исчезло, то остатки имеют NodeUndefined и NodeSocketUndefined.
-            return {'CANCELLED'} #Через api линки на SocketUndefined всё равно не создаются, да и делать в этом дереве особо нечего; поэтому выходим.
+        if (tree)and(tree.bl_idname=='NodeTreeUndefined'): #If an addon's node tree disappeared, its leftovers have NodeUndefined and NodeSocketUndefined.
+            return {'CANCELLED'} #Links to SocketUndefined can't be created via the API anyway and there is little to do in such a tree, so exit.
         ##
         if not self.MatterPurposePoll():
             return {'CANCELLED'}
@@ -973,55 +973,55 @@ class VoronoiToolRoot(VoronoiOpTool, VoronoiToolFillers): #0
     def invoke(self, context, event):
         tree = context.space_data.edit_tree
         self.tree = tree
-        editorBlid = context.space_data.tree_type #Без нужды для `self.`?.
+        editorBlid = context.space_data.tree_type #Is `self.` really needed here?
         self.isInvokeInClassicTree = IsClassicTreeBlid(editorBlid)
         if not(self.usefulnessForCustomTree or self.isInvokeInClassicTree):
             return {'PASS_THROUGH'} #'CANCELLED'?.
         if (not self.usefulnessForUndefTree)and(editorBlid=='NodeTreeUndefined'):
-            return {'CANCELLED'} #Покидается с целью не-рисования.
+            return {'CANCELLED'} #Exits without drawing.
         if not(self.usefulnessForNoneTree or tree):
             return {'FINISHED'}
-        #Одинаковая для всех инструментов обработка пропуска выделения
-        if (self.isPassThrough)and(tree)and('FINISHED' in bpy.ops.node.select('INVOKE_DEFAULT')): #Проверка на дерево вторым, для эстетической оптимизации.
-            #Если хоткей вызова инструмента совпадает со снятием выделения, то выделенный строчкой выше нод будет де-выделен обратно после передачи эстафеты (но останется активным).
-            #Поэтому для таких ситуаций нужно снять выделение, чтобы снова произошло переключение обратно на выделенный.
-            tree.nodes.active.select = False #Но без условий, для всех подряд. Ибо ^иначе будет всегда выделение без переключения; и у меня нет идей, как бы я парился с распознаванием таких ситуаций.
+        #Pass-through handling shared by all tools
+        if (self.isPassThrough)and(tree)and('FINISHED' in bpy.ops.node.select('INVOKE_DEFAULT')): #The tree check comes second as a minor optimization.
+            #If the tool hotkey matches the deselect hotkey, the node selected on the line above will be deselected again after the hand-off (but stay active).
+            #So in such situations deselect it, to switch back to the selected one.
+            tree.nodes.active.select = False #Done unconditionally for everything; otherwise selection would always happen without toggling, and detecting those situations is not worth the effort.
             return {'PASS_THROUGH'}
         ##
         self.kmi = GetOpKmi(self, event)
         if not self.kmi:
-            return {'CANCELLED'} #Если в целом что-то пошло не так, или оператор был вызван через кнопку макета.
-        #Если в keymap в вызове оператора не указаны его свойства, они читаются от последнего вызова; поэтому их нужно устанавливать обратно по умолчанию.
-        #Имеет смысл делать это как можно раньше; актуально для VQMT и VEST.
+            return {'CANCELLED'} #If something went wrong overall, or the operator was invoked via a layout button.
+        #If the keymap entry doesn't specify the operator's properties, they are read from the last call; so they must be reset to defaults.
+        #Best done as early as possible; relevant for VQMT and VEST.
         for li in self.rna_type.properties:
             if li.identifier!='rna_type':
-                #Заметка: Определить установленность в kmi -- наличие `kmi.properties[li.identifier]`.
-                setattr(self, li.identifier, getattr(self.kmi.properties, li.identifier)) #Ради этого мне пришлось реверсинженерить Blender с отладкой. А ларчик просто открывался..
+                #Note: whether a property is set in kmi is determined by `kmi.properties[li.identifier]` existing.
+                setattr(self, li.identifier, getattr(self.kmi.properties, li.identifier)) #Found via reverse-engineering Blender with a debugger.
         ##
-        self.prefs = Prefs() #"А ларчик просто открывался".
+        self.prefs = Prefs() #Simple in the end.
         self.uiScale = context.preferences.system.dpi/72
-        self.cursorLoc = context.space_data.cursor_location #Это class Vector, копируется по ссылке; так что можно установить (привязать) один раз здесь и не париться.
+        self.cursorLoc = context.space_data.cursor_location #This is a Vector copied by reference, so it can be bound once here.
         self.drata = VlDrawData(context, self.cursorLoc, self.uiScale, self.prefs)
-        SolderThemeCols(context.preferences.themes[0].node_editor) #Так же, как и с fontId; хоть и в большинстве случаев тема не будет меняться во время всего сеанса.
+        SolderThemeCols(context.preferences.themes[0].node_editor) #Same as fontId; though in most cases the theme won't change during the session.
         self.region = context.region
         self.ctView2d = View2D.GetFields(context.region.view2d)
         if self.prefs.vIsOverwriteZoomLimits:
             self.ctView2d.minzoom = self.prefs.vOwZoomMin
             self.ctView2d.maxzoom = self.prefs.vOwZoomMax
         ##
-        if result:=self.InitToolPre(event): #Для 'Pre' менее актуально что-то возвращать.
+        if result:=self.InitToolPre(event): #Returning something is less relevant for 'Pre'.
             return result
-        if result:=self.InitTool(event, self.prefs, tree): #Заметка: См. топологию: возвращение ничего равносильно возвращению `{'RUNNING_MODAL'}`.
+        if result:=self.InitTool(event, self.prefs, tree): #Note: see topology; returning nothing is equivalent to returning `{'RUNNING_MODAL'}`.
             return result
         EdgePanInit(self, context.area)
         ##
         self.handle = bpy.types.SpaceNodeEditor.draw_handler_add(self.CallbackDrawRoot, (self.drata, context,), 'WINDOW', 'POST_PIXEL')
-        if tree: #Заметка: См. местную топологию, сам инструмент могёт, но каждый из них явно выключен для отсутствующих деревьев.
+        if tree: #Note: see local topology; the tool itself could handle it, but each tool is explicitly disabled for missing trees.
             SolderSkLinks(self.tree)
             SaveCollapsedNodes(tree.nodes)
-            self.NextAssignmentRoot(True) #А всего-то нужно было перенести перед modal_handler_add(). #https://projects.blender.org/blender/blender/issues/113479
+            self.NextAssignmentRoot(True) #NextAssignmentRoot must be called before modal_handler_add(). See https://projects.blender.org/blender/blender/issues/113479
         ##
-        context.area.tag_redraw() #Нужно, чтобы нарисовать при активации найденного при активации; при этом местный порядок не важен.
+        context.area.tag_redraw() #Needed to draw whatever was found on activation; the order here doesn't matter.
         context.window_manager.modal_handler_add(self)
         return {'RUNNING_MODAL'}
 
@@ -1038,7 +1038,7 @@ class VoronoiToolPairSk(VoronoiToolSk): #2
     def CallbackDrawTool(self, drata):
         TemplateDrawSksToolHh(drata, self.fotagoSk0, self.fotagoSk1)
     def SkBetweenFieldsCheck(self, sk1, sk2):
-        #Заметка: Учитывая предназначение и название этой функции, sk1 и sk2 в любом случае должны быть из полей, и только из них.
+        #Note: given the purpose and name of this function, sk1 and sk2 must in any case come from the fields, and only from them.
         return (sk1.type in set_utilTypeSkFields)and( (self.isCanBetweenFields)and(sk2.type in set_utilTypeSkFields)or(sk1.type==sk2.type) )
     def InitToolPre(self, event):
         self.fotagoSk0 = None
@@ -1046,8 +1046,8 @@ class VoronoiToolPairSk(VoronoiToolSk): #2
 
 class VoronoiToolTripleSk(VoronoiToolPairSk): #3
     def ModalTool(self, event, prefs):
-        if (self.isStartWithModf)and(not self.canPickThird): #Кто будет всерьёз переключаться на выбор третьего сокета путём нажатия и отжатия к-н. модификатора?.
-            # Ибо это адски дорого; коль уж выбрали хоткей без модификаторов, довольствуйтесь обрезанными возможностями. Или сделайте это себе сами.
+        if (self.isStartWithModf)and(not self.canPickThird): #Who would seriously switch to picking a third socket by pressing and releasing a modifier?
+            #That is very expensive; if a hotkey without modifiers was chosen, accept the reduced functionality. Or implement it yourself.
             self.canPickThird = not(event.shift or event.ctrl or event.alt)
     def InitToolPre(self, event):
         self.fotagoSk2 = None
@@ -1082,15 +1082,15 @@ class VoronoiToolAny(VoronoiToolSk, VoronoiToolNd): #2
         self.fotagoAny = None
 
 class EdgePanData:
-    area = None #Должен был быть 'context', но он всё время None.
+    area = None #Should have been 'context', but it is always None.
     ctCur = None
-    #Накостылил по-быстрому:
+    #Quick hack:
     isWorking = False
     view2d = None
     cursorPos = Vec2((0,0))
     uiScale = 1.0
     center = Vec2((0,0))
-    delta = 0.0 #Ох уж эти ваши дельты.
+    delta = 0.0 #Deltas.
     zoomFac = 0.5
     speed = 1.0
 
@@ -1099,18 +1099,18 @@ def EdgePanTimer():
     vec = EdgePanData.cursorPos*EdgePanData.uiScale
     field0 = Vec2(EdgePanData.view2d.view_to_region(vec.x, vec.y, clip=False))
     zoomWorld = (EdgePanData.view2d.view_to_region(vec.x+1000, vec.y, clip=False)[0]-field0.x)/1000
-    #Ещё немного реймарчинга:
+    #A bit more raymarching:
     field1 = field0-EdgePanData.center
     field2 = Vec2(( abs(field1.x), abs(field1.y) ))
-    field2 = field2-EdgePanData.center+Vec2((10, 10)) #Слегка уменьшить границы для курсора, находящегося вплотную к краю экрана.
+    field2 = field2-EdgePanData.center+Vec2((10, 10)) #Slightly shrink the bounds for a cursor right at the screen edge.
     field2 = Vec2(( max(field2.x, 0), max(field2.y, 0) ))
     ##
     xi, yi, xa, ya = EdgePanData.ctCur.GetRaw()
-    speedZoomSize = Vec2((xa-xi, ya-yi))/2.5*delta #125 без дельты.
+    speedZoomSize = Vec2((xa-xi, ya-yi))/2.5*delta #125 without delta.
     field1 = field1.normalized()*speedZoomSize*((zoomWorld-1)/1.5+1)*EdgePanData.speed*EdgePanData.uiScale
     if (field2.x!=0)or(field2.y!=0):
         EdgePanData.ctCur.TranslateScaleFac((field1.x, field1.y), fac=EdgePanData.zoomFac)
-    EdgePanData.delta = perf_counter() #"Отправляется в неизвестность" перед следующим заходом.
+    EdgePanData.delta = perf_counter() #"Sent into the unknown" before the next run.
     EdgePanData.area.tag_redraw()
     return 0.0 if EdgePanData.isWorking else None
 def EdgePanInit(self, area):
@@ -1121,13 +1121,13 @@ def EdgePanInit(self, area):
     EdgePanData.uiScale = self.uiScale
     EdgePanData.view2d = self.region.view2d
     EdgePanData.center = Vec2((self.region.width/2, self.region.height/2))
-    EdgePanData.delta = perf_counter() #..А ещё есть "слегка-границы".
+    EdgePanData.delta = perf_counter() #...and there are also the "slight bounds".
     EdgePanData.zoomFac = 1.0-self.prefs.vEdgePanFac
     EdgePanData.speed = self.prefs.vEdgePanSpeed
     bpy.app.timers.register(EdgePanTimer, first_interval=0.0)
 
-# *Я в конце 2022*: Уу, какой мимимишный аддончик у меня получился на 157 строчки кода.
-# *Я в конце 2023*: ААаа чёрт возьми, что тут происходит??
+#I at the end of 2022: what a cute little addon, only 157 lines of code.
+#I at the end of 2023: what on earth is going on here??
 
 class StructBase(ctypes.Structure):
     _subclasses = []
@@ -1151,7 +1151,17 @@ class StructBase(ctypes.Structure):
     def GetFields(cls, tar):
         return cls.from_address(tar.as_pointer())
 
-class BNodeSocketRuntimeHandle(StructBase): #\source\blender\makesdna\DNA_node_types.h
+#Layouts below follow the DNA/runtime headers of each Blender release (checked against 4.2 .. 5.4/main):
+# https://projects.blender.org/blender/blender/src/branch/main/source/blender/makesdna/DNA_node_types.h
+# https://projects.blender.org/blender/blender/src/branch/main/source/blender/blenkernel/BKE_node_runtime.hh
+#Differences that matter for reading `bNodeSocket::runtime->location`:
+# <4.2   : legacy layout (see the *Legacy classes).
+# 4.2-5.0: `short stack_index`; `short_label` exists up to and including 5.0 (removed in 5.1).
+# 5.0+   : `int stack_index`; bNodeSocketRuntime gains `inferred_structure_type` (int8).
+# 5.2+   : bNodeSocketRuntime gains `UString identifier_ustr` (one pointer) before `changed_flag`.
+#The runtime class inherits two empty bases (NonCopyable, NonMovable); MSVC doesn't apply the empty base optimization
+# to multiple empty bases, so on Windows the data starts 8 bytes later (alignment of the first pointer).
+class BNodeSocketRuntimeHandleLegacy(StructBase): #\source\blender\makesdna\DNA_node_types.h
     if isWin:
         _pad0:        ctypes.c_char*8
     declaration:  ctypes.c_void_p
@@ -1159,6 +1169,17 @@ class BNodeSocketRuntimeHandle(StructBase): #\source\blender\makesdna\DNA_node_t
     total_inputs: ctypes.c_short
     _pad1:        ctypes.c_char*2
     location:     ctypes.c_float*2
+class BNodeSocketRuntimeHandle(StructBase): #bNodeSocketRuntime, Blender 4.2+
+    if isWin:
+        _pad0:                  ctypes.c_char*8
+    declaration:                ctypes.c_void_p
+    if bpy.app.version>=(5,2,0):
+        identifier_ustr:        ctypes.c_void_p
+    changed_flag:               ctypes.c_uint32
+    total_inputs:               ctypes.c_short
+    if bpy.app.version>=(5,0,0):
+        inferred_structure_type: ctypes.c_int8
+    location:                   ctypes.c_float*2 #Natural alignment (4) is applied by ctypes, same as C++.
 class BNodeStack(StructBase):
     vec:        ctypes.c_float*4
     min:        ctypes.c_float
@@ -1171,7 +1192,7 @@ class BNodeStack(StructBase):
     is_copy:    ctypes.c_short
     external:   ctypes.c_short
     _pad:       ctypes.c_char*4
-class BNodeSocket(StructBase):
+class BNodeSocketLegacy(StructBase):
     next:                   ctypes.c_void_p #lambda: ctypes.POINTER(BNodeSocket)
     prev:                   ctypes.c_void_p #lambda: ctypes.POINTER(BNodeSocket)
     prop:                   ctypes.c_void_p
@@ -1188,6 +1209,41 @@ class BNodeSocket(StructBase):
     if (viaverIsBlender4)and(bpy.app.version_string!='4.0.0 Alpha'):
         short_label:            ctypes.c_char*64
     default_attribute_name: ctypes.POINTER(ctypes.c_char)
+    to_index:               ctypes.c_int
+    link:                   ctypes.c_void_p
+    ns:                     BNodeStack
+    runtime:                ctypes.POINTER(BNodeSocketRuntimeHandleLegacy)
+
+class BNodeSocket(StructBase): #Blender 4.2+
+    next:                   ctypes.c_void_p
+    prev:                   ctypes.c_void_p
+    prop:                   ctypes.c_void_p
+    identifier:             ctypes.c_char*64
+    name:                   ctypes.c_char*64
+    storage:                ctypes.c_void_p
+    type:                   ctypes.c_short
+    flag:                   ctypes.c_short
+    limit:                  ctypes.c_short
+    in_out:                 ctypes.c_short
+    typeinfo:               ctypes.c_void_p
+    idname:                 ctypes.c_char*64
+    default_value:          ctypes.c_void_p
+    if bpy.app.version>=(5,0,0):
+        stack_index:        ctypes.c_int
+        display_shape:      ctypes.c_char
+        attribute_domain:   ctypes.c_char
+        _pad:               ctypes.c_char*2
+    else:
+        stack_index:        ctypes.c_short
+        display_shape:      ctypes.c_char
+        attribute_domain:   ctypes.c_char
+        _pad:               ctypes.c_char*4
+    label:                  ctypes.c_char*64
+    if bpy.app.version<(5,1,0):
+        short_label:        ctypes.c_char*64
+    description:            ctypes.c_char*64
+    default_attribute_name: ctypes.c_void_p
+    own_index:              ctypes.c_int
     to_index:               ctypes.c_int
     link:                   ctypes.c_void_p
     ns:                     BNodeStack
@@ -1208,7 +1264,7 @@ class BNodeType(StructBase): #\source\blender\blenkernel\BKE_node.h
     minheight:      ctypes.c_float
     maxheight:      ctypes.c_float
     nclass:         ctypes.c_int16 #https://github.com/ugorek000/ManagersNodeTree
-class BNode(StructBase): #Для VRT.
+class BNode(StructBase): #For VRT.
     next:    lambda: ctypes.POINTER(BNode)
     prev:    lambda: ctypes.POINTER(BNode)
     inputs:     ctypes.c_void_p*2
@@ -1236,16 +1292,80 @@ class BNode(StructBase): #Для VRT.
     offsety:    ctypes.c_float
     label:      ctypes.c_char*64
     color:      ctypes.c_float*3
-#Спасибо пользователю с ником "Oxicid", за этот кусок кода по части ctypes. "А что, так можно было?".
-#Ох уж эти разрабы; пришлось самому добавлять возможность получать позиции сокетов. Месево от 'Blender 4.0 alpha' прижало к стенке и вынудило.
-#..Это получилось сделать аш на питоне, неужели так сложно было пронести api?
-#P.s. минута молчания в честь павших героев, https://projects.blender.org/blender/blender/pulls/117809.
+#Thanks to the user "Oxicid" for this piece of ctypes code.
+#The developers gave no API for socket positions, so it had to be added manually (forced by 'Blender 4.0 alpha').
+#Done in pure Python; see https://projects.blender.org/blender/blender/pulls/117809.
+#NOTE: the struct layout is version-specific; SkGetLocVec() below falls back safely when it doesn't match.
+
+#ctypes layouts are known-good only for these versions; newer ones need the headers re-checked (see comments above).
+isCtypesLayoutSafe = bpy.app.version<(5,5,0)
+isCtypesNodeTypeSafe = bpy.app.version<(4,4,0) #`bNodeType` (used for node colors) changed a lot in 4.4+; not mapped.
+BNodeSocketAny = BNodeSocket if bpy.app.version>=(4,2,0) else BNodeSocketLegacy
+
+def IsReadable(address, size=16):
+    """True if `size` bytes at `address` can be read without crashing. Protects against a wrong struct layout."""
+    if (not address)or(address<0x10000):
+        return False
+    try:
+        if isWin:
+            return not ctypes.windll.kernel32.IsBadReadPtr(ctypes.c_void_p(address), ctypes.c_size_t(size))
+        import os
+        rfd, wfd = os.pipe()
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            libc.write.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t)
+            libc.write.restype = ctypes.c_ssize_t
+            return libc.write(wfd, ctypes.c_void_p(address), size)==size #EFAULT instead of a crash for bad memory.
+        finally:
+            os.close(rfd); os.close(wfd)
+    except Exception:
+        return False
+
+def GetNodeClassSafe(nd):
+    """Node class id via ctypes; returns None when the layout isn't known to match."""
+    if not isCtypesNodeTypeSafe:
+        return None
+    try:
+        ti = BNode.GetFields(nd).typeinfo
+        return ti.contents.nclass if ti else None
+    except (ValueError, OSError):
+        return None
 
 def SkGetLocVec(sk):
-    return Vec2(BNodeSocket.GetFields(sk).runtime.contents.location[:]) if (sk.enabled)and(not sk.hide) else Vec2((0, 0))
-#Что ж, самое сложное пройдено. До технической возможности поддерживать свёрнутые ноды осталось всего ничего.
-#Жаждущие это припрутся сюда по-быстрому с покерфейсом, возьмут что нужно, и модифицируют себе.
-#Тот первый, кто это сделает, моё тебе послание: "Что ж, молодец. Теперь ты можешь сосаться к сокетам свёрнутого нода. Надеюсь у тебя счастья полные штаны".
+    """Return the socket position in scaled region space (same units the old runtime.location used).
+    Reads `bNodeSocket::runtime->location` through ctypes; falls back to an estimate if anything looks wrong.
+    Blender has no Python API for this (the proposal was rejected, see projects.blender.org PR #117809)."""
+    if (not sk.enabled)or(sk.hide):
+        return Vec2((0, 0))
+    if isCtypesLayoutSafe:
+        try:
+            ptrRuntime = ctypes.cast(BNodeSocketAny.GetFields(sk).runtime, ctypes.c_void_p).value
+            if IsReadable(ptrRuntime, ctypes.sizeof(BNodeSocketRuntimeHandle)):
+                x, y = BNodeSocketAny.GetFields(sk).runtime.contents.location[:]
+                if (abs(x)<1e6)and(abs(y)<1e6)and(x==x)and(y==y): #Reject NaN / garbage.
+                    return Vec2((x, y))
+        except (ValueError, OSError, AttributeError):
+            pass
+    return SkEstimateLocVec(sk)
+
+def SkEstimateLocVec(sk):
+    nd = sk.node
+    uiScale = bpy.context.preferences.system.dpi/72
+    loc = RecrGetNodeFinalLoc(nd)
+    if nd.type=='REROUTE':
+        return Vec2(loc)*uiScale
+    dim = Vec2(nd.dimensions) #Already includes the UI scale.
+    isOut = sk.is_output
+    sks = [s for s in (nd.outputs if isOut else nd.inputs) if (s.enabled)and(not s.hide)]
+    idx = sks.index(sk) if sk in sks else 0
+    #Outputs are stacked from the top of the node, inputs from the bottom; fixed row height is a rough estimate.
+    rowHei = 22*uiScale
+    if isOut:
+        y = loc.y*uiScale-(40*uiScale)-idx*rowHei
+    else:
+        y = loc.y*uiScale-dim.y+(len(sks)-1-idx)*rowHei+rowHei
+    x = loc.x*uiScale+(dim.x if isOut else 0)
+    return Vec2((x, y))
 
 class RectBase(StructBase):
     def GetRaw(self):
@@ -1305,15 +1425,15 @@ class View2D(StructBase): #\source\blender\makesdna\DNA_view2d_types.h
     keeptot:   ctypes.c_short
     keepzoom:  ctypes.c_short
     def GetZoom(self):
-        return (self.mask.xmax-self.mask.xmin)/(self.cur.xmax-self.cur.xmin) #Благодаря keepzoom==3, можно читать только с одной оси.
+        return (self.mask.xmax-self.mask.xmin)/(self.cur.xmax-self.cur.xmin) #Thanks to keepzoom==3, only one axis needs to be read.
 
 StructBase._init_structs()
 
-viaverSkfMethod = -1 #Переключатель-пайка под успешный способ взаимодействия. Можно было и распределить по карте с версиями, но у попытки "по факту" есть свои эстетические прелести.
+viaverSkfMethod = -1 #Switch/soldering for the successful interaction method. Could be distributed over a version map, but trying "in practice" is more elegant.
 
-#Заметка: ViaVer'ы не обновлялись.
+#Note: ViaVers have not been updated.
 def ViaVerNewSkf(tree, isSide, ess, name):
-    if viaverIsBlender4: #Todo1VV переосмыслить топологию; глобальные функции с методами и глобальная переменная, указывающая на успешную из них; с "полной пайкой защёлкиванием".
+    if viaverIsBlender4: #Todo1VV: rethink the topology; global functions with methods and a global variable pointing to the successful one, with "full latching".
         global viaverSkfMethod
         if viaverSkfMethod==-1:
             viaverSkfMethod = 1+hasattr(tree.interface,'items_tree')
@@ -1368,7 +1488,7 @@ class Equestrian():
             case _:
                 return True #raise Exception("IsSimRepCorrectSk() was called not for SimRep")
     def IsContainsSkf(self, skfTar):
-        for skf in self.skfa: #На это нет api (или по крайней мере я не нашёл), поэтому пришлось проверять соответствие "по факту".
+        for skf in self.skfa: #There is no API for this (or I didn't find one), so the match is checked "in practice".
             if skf==skfTar:
                 return True
         return False
@@ -1377,7 +1497,7 @@ class Equestrian():
             raise Exception(f"Equestrian node is not equal `{skTar.path_from_id()}`")
         match self.type:
             case 'SIM'|'REP':
-                match self.type: #Проверить, если сокет является "встроенным" для SimRep'а.
+                match self.type: #Check whether the socket is built-in for a SimRep.
                     case 'SIM':
                         if self.node.type=='SIMULATION_INPUT':
                             if skTar==self.node.outputs[0]:
@@ -1392,7 +1512,7 @@ class Equestrian():
                 for skf in self.skfa:
                     if skf.name==skTar.name:
                         return skf
-                raise Exception(f"Interface not found from `{skTar.path_from_id()}`") #Если сокет был как-то переименован у нода напрямую, а не через интерфейсы.
+                raise Exception(f"Interface not found from `{skTar.path_from_id()}`") #If the socket was renamed directly on the node and not through the interfaces.
             case 'CLASSIC'|'GROUP':
                 for skf in self.skfa:
                     if (skf.item_type=='SOCKET')and(skf.identifier==skTar.identifier):
@@ -1417,7 +1537,7 @@ class Equestrian():
         newName = GetSkLabelName(skTar)
         match self.type:
             case 'SIM':
-                if skTar.type not in {'VALUE','INT','BOOLEAN','VECTOR','ROTATION','STRING','RGBA','GEOMETRY'}: #todo1v6 неплохо было бы отреветь где они находятся, а не хардкодить.
+                if skTar.type not in {'VALUE','INT','BOOLEAN','VECTOR','ROTATION','STRING','RGBA','GEOMETRY'}: #todo1v6: it would be good to reverse-engineer where these are instead of hardcoding.
                     raise Exception(f"Socket type is not supported by Simulation: `{skTar.path_from_id()}`")
                 return self.skfa.new(skTar.type, newName)
             case 'REP':
@@ -1431,13 +1551,13 @@ class Equestrian():
                     skfNew.default_value = skTar.default_value
                     if hasattr(skfNew,'min_value'):
                         nd = skTar.node
-                        if (nd.type in {'GROUP_INPUT', 'GROUP_OUTPUT'})or( (nd.type=='GROUP')and(nd.node_tree) ): #Если сокет от другой группы нодов, то полная копия.
+                        if (nd.type in {'GROUP_INPUT', 'GROUP_OUTPUT'})or( (nd.type=='GROUP')and(nd.node_tree) ): #If the socket is from another node group, make a full copy.
                             skf = Equestrian(nd).GetSkfFromSk(skTar)
                             for pr in skfNew.rna_type.properties:
                                 if not(pr.is_readonly or pr.is_registered):
                                     setattr(skfNew, pr.identifier, getattr(skf, pr.identifier))
-                    #tovo2v6 карта замен блида сокета для `skfNew.subtype =`.
-                    #Todo0 нужно придумать как внедриться до создания, чтобы у всех групп появился сокет со значением сразу же от sfk default. Как это делает сам Blender?
+                    #tovo2v6: Blender socket id substitution map for `skfNew.subtype =`.
+                    #Todo0: find a way to hook in before creation so all groups get the socket with the sfk default value immediately. How does Blender do it?
                     def FixInTree(tree):
                         for nd in tree.nodes:
                             if (nd.type=='GROUP')and(nd.node_tree==self.tree):
@@ -1447,17 +1567,17 @@ class Equestrian():
                     for ng in bpy.data.node_groups:
                         if IsClassicTreeBlid(ng.bl_idname):
                             FixInTree(ng)
-                    for att in ('materials','scenes','worlds','textures','lights','linestyles'): #Это все или я кого-то забыл?
+                    for att in ('materials','scenes','worlds','textures','lights','linestyles'): #Is this all of them, or did I forget one?
                         for dt in getattr(bpy.data, att):
-                            if dt.node_tree: #Для materials -- https://github.com/ugorek000/VoronoiLinker/issues/19; Я так и не понял, каким образом оно может быть None.
+                            if dt.node_tree: #For materials -- https://github.com/ugorek000/VoronoiLinker/issues/19; unclear how it can be None.
                                 FixInTree(dt.node_tree)
                 return skfNew
-    def MoveBySkfs(self, skfFrom, skfTo, *, isSwap=False): #Можно было бы и взять на себя запары с "BySks", но это уже забота вызывающей стороны.
+    def MoveBySkfs(self, skfFrom, skfTo, *, isSwap=False): #Could also take on the "BySks" hassle, but that is the caller's concern.
         match self.type:
             case 'SIM'|'REP':
                 inxFrom = -1
                 inxTo = -1
-                #См. проверку наличия skf в GetSkFromSkf().
+                #See the skf presence check in GetSkFromSkf().
                 for cyc, skf in enumerate(self.skfa):
                     if skf==skfFrom:
                         inxFrom = cyc
@@ -1475,10 +1595,10 @@ class Equestrian():
                     raise Exception(f"Equestrian tree is not equal for `{skfFrom}`")
                 if not self.IsContainsSkf(skfTo):
                     raise Exception(f"Equestrian tree is not equal for `{skfTo}`")
-                #Я не знаю способа, как по-нормальному(?) это реализовать честным образом без пересоединения от/к панелям. Хотя что-то мне подсказывает, что это единственный способ.
+                #I don't know a proper way to implement this without reconnecting to/from panels; this is probably the only way.
                 list_panels = [ [None, None, None, None, ()] ]
                 skfa = self.skfa
-                #Запомнить панели:
+                #Remember panels:
                 scos = {False:0, True:0}
                 for skf in skfa:
                     if skf.item_type=='PANEL':
@@ -1488,7 +1608,7 @@ class Equestrian():
                     else:
                         scos[skf.in_out=='OUTPUT'] += 1
                 list_panels[-1][4] = (scos[False], scos[True])
-                #Удалить панели:
+                #Delete panels:
                 skft = skfa.data
                 tgl = True
                 while tgl:
@@ -1498,20 +1618,20 @@ class Equestrian():
                             skft.remove(skf)
                             tgl = True
                             break
-                #Сделать перемещение:
+                #Do the move:
                 inxFrom = skfFrom.index
                 inxTo = skfTo.index
                 isDir = inxTo>inxFrom
                 skft.move(skfa[inxFrom], inxTo+isDir)
                 if isSwap:
                     skft.move(skfa[inxTo+(1-isDir*2)], inxFrom+(not isDir))
-                #Восстановить панели:
+                #Restore panels:
                 for li in list_panels[1:]:
                     li[0] = skft.new_panel(li[1], description=li[2], default_closed=li[3])
                 scoSkf = 0
                 scoPanel = length(list_panels)-1
                 tgl = False
-                for skf in reversed(skfa): #С конца, иначе по перемещённым в панели будет проходиться больше одного раза.
+                for skf in reversed(skfa): #Go from the end, otherwise moved items in panels would be iterated more than once.
                     if skf.item_type=='SOCKET':
                         if (skf.in_out=='OUTPUT')and(not tgl):
                             tgl = True
@@ -1519,13 +1639,13 @@ class Equestrian():
                             scoPanel = length(list_panels)-1
                         if scoSkf==list_panels[scoPanel][4][tgl]:
                             scoPanel -= 1
-                            while (scoPanel>0)and(not list_panels[scoPanel][4][tgl]): #Панель может содержать ноль сокетов своей стороны.
+                            while (scoPanel>0)and(not list_panels[scoPanel][4][tgl]): #A panel may contain zero sockets of its side.
                                 scoPanel -= 1
                             scoSkf = 0
                         if scoPanel>0:
-                            skft.move_to_parent(skf, list_panels[scoPanel][0], 0) #Из-за 'reversed(skfa)' отпала головная боль с позицией, и тут просто '0'; потрясающе удобное совпадение.
+                            skft.move_to_parent(skf, list_panels[scoPanel][0], 0) #Because of 'reversed(skfa)' the position problem vanishes and it is just '0'.
                         scoSkf += 1
-    def __init__(self, snkd): #"snkd" = sk или nd.
+    def __init__(self, snkd): #"snkd" = sk or nd.
         isSk = hasattr(snkd,'link_limit') #self.IsSocketDefinitely(snkd)
         ndEq = snkd.node if isSk else snkd
         if ndEq.type not in self.set_equestrianNodeTypes:
@@ -1590,24 +1710,24 @@ def UnregisterSolderings():
     del bpy.types.NodeSocket.vl_sold_links_final
     del bpy.types.NodeSocket.vl_sold_is_final_linked_cou
 
-#Обеспечивает поддержку свёрнутых нодов:
-#Дождались таки... Конечно же не "честную поддержку". Я презираю свёрнутые ноды; и у меня нет желания шататься с округлостью, и соответствующе изменённым рисованием.
-#Так что до введения api на позицию сокета, это лучшее что есть. Ждём и надеемся.
+#Adds support for collapsed nodes:
+#Not "honest" support: rounded corners and the corresponding drawing changes are not handled.
+#Until an API for socket positions exists, this is the best available.
 dict_collapsedNodes = {}
 def SaveCollapsedNodes(nodes):
     dict_collapsedNodes.clear()
     for nd in nodes:
         dict_collapsedNodes[nd] = nd.hide
-#Я не стал показывать развёрнутым только ближайший нод, а сделал этакий "след".
-#Чтобы всё это не превращалось в хаос с постоянным "дёрганьем", и чтобы можно было провести, раскрыть, успокоиться, увидеть "текущую обстановку", проанализировать, и спокойно соединить что нужно.
+#Only the nearest node is not shown expanded; instead a "trail" is left.
+#This avoids chaotic flickering and lets you pass over, expand, calm down, see the current situation, and connect what you need.
 def RestoreCollapsedNodes(nodes):
     for nd in nodes:
-        if dict_collapsedNodes.get(nd, None): #Инструменты могут создавать ноды в процессе; например vptRvEeIsSavePreviewResults.
+        if dict_collapsedNodes.get(nd, None): #Tools may create nodes in the process; for example vptRvEeIsSavePreviewResults.
             nd.hide = dict_collapsedNodes[nd]
 
-class Fotago(): #Found Target Goal, "а там дальше сами разберётесь".
-    #def __getattr__(self, att): #Гениально. Второе после '(*args): return Vector((args))'.
-    #    return getattr(self.target, att) #Но осторожнее, оно в ~5 раз медленнее.
+class Fotago(): #Found Target Goal; "the rest is up to you".
+    #def __getattr__(self, att): #Careful, it is about 5 times slower.
+    #    return getattr(self.target, att) #Careful, it is about 5 times slower.
     def __init__(self, target, *, dist=0.0, pos=Vec2((0.0, 0.0)), dir=0, boxHeiBound=(0.0, 0.0), text=""):
         #self.target = target
         self.tar = target
@@ -1616,13 +1736,13 @@ class Fotago(): #Found Target Goal, "а там дальше сами разбе�
         self.blid = target.bl_idname #Fotago.blid = property(lambda a:a.target.bl_idname)
         self.dist = dist
         self.pos = pos
-        #Далее нужно только для сокетов.
+        #Only needed for sockets below.
         self.dir = dir
         self.boxHeiBound = boxHeiBound
-        self.soldText = text #Нужен для поддержки перевода на другие языки. Получать перевод каждый раз при рисовании слишком не комильфо, поэтому паяется.
+        self.soldText = text #Needed for translation support. Fetching the translation on every draw is too costly, so it is cached here.
 
-def GenFtgFromNd(nd, pos, uiScale): #Вычленено из GetNearestNodesFtg, изначально без нужды, но VLTT вынудил.
-    def DistanceField(field0, boxbou): #Спасибо RayMarching'у, без него я бы до такого не допёр.
+def GenFtgFromNd(nd, pos, uiScale): #Extracted from GetNearestNodesFtg; VLTT required it.
+    def DistanceField(field0, boxbou): #Thanks to RayMarching, which inspired this.
         field1 = Vec2(( (field0.x>0)*2-1, (field0.y>0)*2-1 ))
         field0 = Vec2(( abs(field0.x), abs(field0.y) ))-boxbou/2
         field2 = Vec2(( max(field0.x, 0.0), max(field0.y, 0.0) ))
@@ -1631,43 +1751,43 @@ def GenFtgFromNd(nd, pos, uiScale): #Вычленено из GetNearestNodesFtg,
         field3 = field3*-( (field2.x+field2.y)==0.0 )
         return (field2+field3)*field1
     isReroute = nd.type=='REROUTE'
-    #Технический размер рероута явно перезаписан в 4 раза меньше, чем он есть.
-    #Насколько я смог выяснить, рероут в отличие от остальных нодов свои размеры при изменении uiScale не меняет. Так что ему не нужно делиться на 'uiScale'.
+    #The technical size of a reroute is explicitly overwritten to be 4 times smaller than it is.
+    #Unlike other nodes, a reroute does not change size with uiScale, so it must not be divided by 'uiScale'.
     ndSize = Vec2((4, 4)) if isReroute else nd.dimensions/uiScale
-    #Для нода позицию в центр нода. Для рероута позиция уже в его визуальном центре
+    #For a node, the position is its center. For a reroute, the position is already its visual center.
     ndCenter = RecrGetNodeFinalLoc(nd).copy() if isReroute else RecrGetNodeFinalLoc(nd)+ndSize/2*Vec2((1.0, -1.0))
-    if nd.hide: #Для VHT, "шустрый костыль" из имеющихся возможностей.
-        ndCenter.y += ndSize.y/2-10 #Нужно быть аккуратнее с этой записью(write), ибо оно может оказаться указателем напрямую, если выше нодом является рероут, (https://github.com/ugorek000/VoronoiLinker/issues/16).
-    #Сконструировать поле расстояний
+    if nd.hide: #For VHT: a quick workaround with the available means.
+        ndCenter.y += ndSize.y/2-10 #Be careful with this write; it may be a direct pointer if the node above is a reroute (https://github.com/ugorek000/VoronoiLinker/issues/16).
+    #Construct the distance field
     vec = DistanceField(pos-ndCenter, ndSize)
-    #Добавить в список отработанный нод
+    #Add the processed node to the list
     return Fotago(nd, dist=vec.length, pos=pos-vec)
-def GetNearestNodesFtg(nodes, samplePos, uiScale, includePoorNodes=True): #Выдаёт список ближайших нод. Честное поле расстояний.
-    #Почти честное. Скруглённые уголки не высчитываются. Их отсутствие не мешает, а вычисление требует больше телодвижений. Поэтому выпендриваться нет нужды.
-    #С другой стороны скруглённость актуальна для свёрнутых нод, но я их презираю, так что...
+def GetNearestNodesFtg(nodes, samplePos, uiScale, includePoorNodes=True): #Returns a list of the nearest nodes. A true distance field.
+    #Almost true: rounded corners are not computed. Their absence doesn't matter and computing them needs more work.
+    #Rounded corners matter for collapsed nodes, but those are not worth the effort.
     ##
-    #Рамки пропускаются, ибо ни одному инструменту они не нужны.
-    #Ноды без сокетов -- как рамки; поэтому можно игнорировать их ещё на этапе поиска.
+    #Frames are skipped, since no tool needs them.
+    #Nodes without sockets are like frames, so they can be ignored at the search stage.
     return sorted([GenFtgFromNd(nd, samplePos, uiScale) for nd in nodes if (nd.type!='FRAME')and( (nd.inputs)or(nd.outputs)or(includePoorNodes) )], key=lambda a:a.dist)
 
-#Уж было я хотел добавить велосипедную структуру ускорения, но потом внезапно осознал, что ещё нужна информация и о "вторых ближайших". Так что кажись без полной обработки никуда.
-#Если вы знаете, как можно это ускорить с сохранением информации, поделитесь со мной.
-#С другой стороны, за всё время существования аддона не было ни одной стычки с производительностью, так что... только ради эстетики.
-#А ещё нужно учитывать свёрнутые ноды, пропади они пропадом, которые могут раскрыться в процессе, наворачивая всю прелесть кеширования.
+#A custom acceleration structure was considered, but information about the "second nearest" is needed too, so full processing seems unavoidable.
+#If you know how to speed this up while keeping that information, let me know.
+#Performance has never been a problem, so this is purely for aesthetics.
+#Collapsed nodes, which may expand in the process, also complicate caching.
 
-def GenFtgsFromPuts(nd, isSide, samplePos, uiScale): #Вынесено для vptRvEeSksHighlighting.
-    #Заметка: Эта функция сама должна получить сторону от метки, ибо `reversed(nd.inputs)`.
+def GenFtgsFromPuts(nd, isSide, samplePos, uiScale): #Extracted for vptRvEeSksHighlighting.
+    #Note: this function must get the side from the flag itself, because of `reversed(nd.inputs)`.
     def SkIsLinkedVisible(sk):
         if not sk.is_linked:
             return True
         return (sk.vl_sold_is_final_linked_cou)and(sk.vl_sold_links_final[0].is_muted)
     list_result = []
-    ndDim = Vec2(nd.dimensions/uiScale) #"nd.dimensions" уже содержат в себе корректировку на масштаб интерфейса, поэтому вернуть их обратно в мир.
+    ndDim = Vec2(nd.dimensions/uiScale) #"nd.dimensions" already includes the UI scale correction, so convert them back to world units.
     for sk in nd.outputs if isSide else reversed(nd.inputs):
-        #Игнорировать выключенные и спрятанные
+        #Ignore disabled and hidden sockets
         if (sk.enabled)and(not sk.hide):
-            pos = SkGetLocVec(sk)/uiScale #Чорт возьми, это офигенно. Долой велосипедный кринж прошлых версий.
-            #Но api на высоту макета у сокета тем более нет, так что остаётся только точечно-костылить; пока не придумается что-то ещё.
+            pos = SkGetLocVec(sk)/uiScale #Socket position (with fallbacks, see SkGetLocVec).
+            #There is no API for the socket layout height either, so this is hacked in point by point for now.
             hei = 0
             if (not isSide)and(sk.type=='VECTOR')and(SkIsLinkedVisible(sk))and(not sk.hide_value):
                 if "VectorDirection" in str(sk.rna_type):
@@ -1678,8 +1798,8 @@ def GenFtgsFromPuts(nd, isSide, samplePos, uiScale): #Вынесено для vp
             txt = TranslateIface(GetSkLabelName(sk)) if sk.bl_idname!='NodeSocketVirtual' else TranslateIface("Virtual" if not sk.name else GetSkLabelName(sk))
             list_result.append(Fotago(sk, dist=(samplePos-pos).length, pos=pos, dir= 1 if sk.is_output else -1 , boxHeiBound=boxHeiBound, text=txt))
     return list_result
-def GetNearestSocketsFtg(nd, samplePos, uiScale): #Выдаёт список "ближайших сокетов". Честное поле расстояний ячейками Вороного. Всё верно, аддон назван именно из-за этого.
-    #Если рероут, то имеем тривиальный вариант, не требующий вычисления; вход и выход всего одни, позиции сокетов -- он сам
+def GetNearestSocketsFtg(nd, samplePos, uiScale): #Returns the list of "nearest sockets": an honest distance field with Voronoi cells. The addon is named after exactly this.
+    #A reroute is trivial: one input and one output, and the socket positions are the node itself.
     if nd.type=='REROUTE':
         loc = RecrGetNodeFinalLoc(nd)
         L = lambda a: Fotago(a, dist=(samplePos-loc).length, pos=loc, dir=1 if a.is_output else -1, boxHeiBound=(-1, -1), text=nd.label if nd.label else TranslateIface(a.name))
@@ -1690,10 +1810,10 @@ def GetNearestSocketsFtg(nd, samplePos, uiScale): #Выдаёт список "б
     list_ftgSksOut.sort(key=lambda a:a.dist)
     return list_ftgSksIn, list_ftgSksOut
 
-#На самых истоках весь аддон создавался только ради этого инструмента. А то-то вы думаете названия одинаковые.
-#Но потом я подахренел от обузданных возможностей, и меня понесло... понесло на создание мейнстримной троицы. Но этого оказалось мало, и теперь инструментов больше чем 7. Чума!
-#Дублирующие комментарии есть только здесь (и в целом по убыванию). При спорных ситуациях обращаться к VLT для подражания, как к истине в последней инстанции.
-class VoronoiLinkerTool(VoronoiToolPairSk): #Святая святых. То ради чего. Самый первый. Босс всех инструментов. Во славу великому полю расстояния!
+#The whole addon started life for this tool alone, hence the matching names.
+#Then it grew into the mainstream trio, and now there are more than 7 tools.
+#Duplicate comments exist only here (and generally decrease further down). In disputed situations use VLT as the reference.
+class VoronoiLinkerTool(VoronoiToolPairSk): #The holy of holies; the very first tool and the boss of all tools. Glory to the distance field!
     bl_idname = 'node.voronoi_linker'
     bl_label = "Voronoi Linker"
     usefulnessForCustomTree = True
@@ -1701,15 +1821,15 @@ class VoronoiLinkerTool(VoronoiToolPairSk): #Святая святых. То р�
     def CallbackDrawTool(self, drata):
         TemplateDrawSksToolHh(drata, self.fotagoSkOut, self.fotagoSkIn, sideMarkHh=-1, isClassicFlow=True)
     @staticmethod
-    def SkPriorityIgnoreCheck(sk): #False -- игнорировать.
-        #Эта функция была добавлена по запросам извне (как и VLNST).
+    def SkPriorityIgnoreCheck(sk): #False -- ignore.
+        #This function was added on external request (as was VLNST).
         set_ndBlidsWithAlphaSk = {'ShaderNodeTexImage', 'GeometryNodeImageTexture', 'CompositorNodeImage', 'ShaderNodeValToRGB', 'CompositorNodeValToRGB'}
         if sk.node.bl_idname in set_ndBlidsWithAlphaSk:
             return sk.name!="Alpha" #sk!=sk.node.outputs[1]
         return True
-    def NextAssignmentTool(self, isFirstActivation, prefs, tree): #Todo0NA ToolAssignmentFirst, Next, /^Root/; несколько NA(), нод сокет на первый, нод сокет на второй.
-        #В случае не найденного подходящего предыдущий выбор остаётся, отчего не получится вернуть курсор обратно и "отменить" выбор, что очень неудобно.
-        self.fotagoSkIn = None #Поэтому обнуляется каждый раз перед поиском.
+    def NextAssignmentTool(self, isFirstActivation, prefs, tree): #Todo0NA: ToolAssignmentFirst, Next, /^Root/; several NA(), node-socket for the first, node-socket for the second.
+        #If no suitable socket is found, the previous choice stays, so the cursor can't be moved back to "cancel" the pick, which is inconvenient.
+        self.fotagoSkIn = None #Hence it is reset every time before searching.
         for ftgNd in self.ToolGetNearestNodes():
             nd = ftgNd.tar
             list_ftgSksIn, list_ftgSksOut = self.ToolGetNearestSockets(nd)
@@ -1719,49 +1839,49 @@ class VoronoiLinkerTool(VoronoiToolPairSk): #Святая святых. То р�
                         self.fotagoSkOut = ftg
                         break
             self.isFirstCling = True
-            #Получить вход по условиям:
+            #Get the input by conditions:
             skOut = FtgGetTargetOrNone(self.fotagoSkOut)
-            if skOut: #Первый заход всегда isFirstActivation==True, однако нод может не иметь выходов.
-                #Заметка: Нод сокета активации инструмента (isFirstActivation==True) в любом случае нужно разворачивать.
-                #Свёрнутость для рероутов работает, хоть и не отображается визуально; но теперь нет нужды обрабатывать, ибо поддержка свёрнутости введена.
+            if skOut: #The first pass is always isFirstActivation==True, but the node may have no outputs.
+                #Note: the node of the activation socket (isFirstActivation==True) must always be uncollapsed.
+                #Collapse works for reroutes even if not visible; no handling is needed now that collapse support exists.
                 CheckUncollapseNodeAndReNext(nd, self, cond=isFirstActivation, flag=True)
-                #На этом этапе условия для отрицания просто найдут другой результат. "Прицепится не к этому, так к другому".
+                #At this stage negating conditions simply find another result: "if not this one, then another".
                 for ftg in list_ftgSksIn:
-                    #Заметка: Оператор `|=` всё равно заставляет вычисляться правый операнд.
+                    #Note: the `|=` operator still forces evaluation of the right operand.
                     skIn = ftg.tar
-                    #Для разрешённой-группы-между-собой разрешить "переходы". Рероутом для удобства можно в любой сокет с обеих сторон, минуя различные типы
+                    #For an allowed group, allow transitions. A reroute can connect to any socket on both sides regardless of types.
                     tgl = self.SkBetweenFieldsCheck(skIn, skOut)or( (skOut.node.type=='REROUTE')or(skIn.node.type=='REROUTE') )and(prefs.vltReroutesCanInAnyType)
-                    #Работа с интерфейсами переехала в VIT, теперь только между виртуальными
+                    #Interface handling moved to VIT; now only between virtual sockets.
                     tgl = (tgl)or( (skIn.bl_idname=='NodeSocketVirtual')and(skOut.bl_idname=='NodeSocketVirtual') )
-                    #Если имена типов одинаковые
-                    tgl = (tgl)or(skIn.bl_idname==skOut.bl_idname) #Заметка: Включая аддонские сокеты.
-                    #Если аддонские сокеты в классических деревьях -- можно и ко всем классическим, классическим можно ко всем аддонским
+                    #If the type names match
+                    tgl = (tgl)or(skIn.bl_idname==skOut.bl_idname) #Note: including addon sockets.
+                    #If addon sockets are in classic trees: allowed to connect to all classic ones, and classic ones to all addon ones.
                     tgl = (tgl)or(self.isInvokeInClassicTree)and(IsClassicSk(skOut)^IsClassicSk(skIn))
-                    #Заметка: SkBetweenFieldsCheck() проверяет только меж полями, поэтому явная проверка одинаковости `bl_idname`.
+                    #Note: SkBetweenFieldsCheck() only checks between fields, hence the explicit check that `bl_idname` matches.
                     if tgl:
                         self.fotagoSkIn = ftg
-                        break #Обработать нужно только первый ближайший, удовлетворяющий условиям. Иначе результатом будет самый дальний.
-                #На этом этапе условия для отрицания сделают результат никаким. Типа "Ничего не нашлось"; и будет обрабатываться соответствующим рисованием.
+                        break #Only the first nearest satisfying the conditions should be processed; otherwise the result would be the farthest.
+                #At this stage negating conditions yield no result, i.e. "nothing found", which is handled by the corresponding drawing.
                 if self.fotagoSkIn:
-                    if self.fotagoSkOut.tar.node==self.fotagoSkIn.tar.node: #Если для выхода ближайший вход -- его же нод
+                    if self.fotagoSkOut.tar.node==self.fotagoSkIn.tar.node: #If the nearest input for the output belongs to its own node
                         self.fotagoSkIn = None
-                    elif self.fotagoSkOut.tar.vl_sold_is_final_linked_cou: #Если выход уже куда-то подсоединён, даже если это выключенные линки (но из-за пайки их там нет).
+                    elif self.fotagoSkOut.tar.vl_sold_is_final_linked_cou: #If the output is already connected somewhere, even by disabled links (which are absent here due to soldering).
                         for lk in self.fotagoSkOut.tar.vl_sold_links_final:
-                            if lk.to_socket==self.fotagoSkIn.tar: #Если ближайший вход -- один из подсоединений выхода, то обнулить => "желаемое" соединение уже имеется.
+                            if lk.to_socket==self.fotagoSkIn.tar: #If the nearest input is one of the output's connections, reset it: the "desired" connection already exists.
                                 self.fotagoSkIn = None
-                                #Используемый в проверке выше "self.fotagoSkIn" обнуляется, поэтому нужно выходить, иначе будет попытка чтения из несуществующего элемента следующей итерацией.
+                                #The "self.fotagoSkIn" used in the check above is reset, so we must exit; otherwise the next iteration would read from a nonexistent element.
                                 break
-                    CheckUncollapseNodeAndReNext(nd, self, cond=self.fotagoSkIn, flag=False) #"Мейнстримная" обработка свёрнутости.
-            break #Обработать нужно только первый ближайший, удовлетворяющий условиям. Иначе результатом будет самый дальний.
+                    CheckUncollapseNodeAndReNext(nd, self, cond=self.fotagoSkIn, flag=False) #"Mainstream" collapse handling.
+            break #Only the first nearest satisfying the conditions should be processed; otherwise the result would be the farthest.
     def ModalMouseNext(self, event, prefs):
         if event.type==prefs.vltRepickKey:
             self.repickState = event.value=='PRESS'
-            if self.repickState: #Дублирование от ниже. Не знаю как придумать это за один заход.
+            if self.repickState: #Duplicated from below; couldn't find a way to do it in one pass.
                 self.NextAssignmentRoot(True)
         else:
             match event.type:
                 case 'MOUSEMOVE':
-                    if self.repickState: #Заметка: Требует существования, забота вызывающей стороны.
+                    if self.repickState: #Note: requires existence; the caller's responsibility.
                         self.NextAssignmentRoot(True)
                     else:
                         self.NextAssignmentRoot(False)
@@ -1775,34 +1895,34 @@ class VoronoiLinkerTool(VoronoiToolPairSk): #Святая святых. То р�
         sko = self.fotagoSkOut.tar
         ski = self.fotagoSkIn.tar
         ##
-        tree.links.new(sko, ski) #Самая важная строчка снова стала низкоуровневой.
+        tree.links.new(sko, ski) #The most important line is low-level again.
         ##
-        if ski.is_multi_input: #Если мультиинпут, то реализовать адекватный порядок подключения.
-            #Моя личная хотелка, которая чинит странное поведение, и делает его логически-корректно-ожидаемым. Накой смысол последние соединённые через api лепятся в начало?
+        if ski.is_multi_input: #If multi-input, implement a sensible connection order.
+            #My personal wish, fixing odd behavior and making it logically expected. Why are the last connections made via the API put at the start?
             list_skLinks = []
             for lk in ski.vl_sold_links_final:
-                #Запомнить все имеющиеся линки по сокетам, и удалить их:
+                #Remember all existing links by sockets and delete them:
                 list_skLinks.append((lk.from_socket, lk.to_socket, lk.is_muted))
                 tree.links.remove(lk)
-            #До версии b3.5 обработка ниже нужна была, чтобы новый io группы дважды не создавался.
-            #Теперь без этой обработки Блендер или крашнется, или линк из виртуального в мультиинпут будет невалидным
+            #Before b3.5 the handling below was needed so the new group io wasn't created twice.
+            #Without it Blender either crashes or the link from the virtual socket into the multi-input becomes invalid.
             if sko.bl_idname=='NodeSocketVirtual':
                 sko = sko.node.outputs[-2]
-            tree.links.new(sko, ski) #Соединить очередной первым.
-            for li in list_skLinks: #Восстановить запомненные. #todo0VV для поддержки старых версий: раньше было [:-1], потому что последний в списке уже являлся желанным, что был соединён строчкой выше.
+            tree.links.new(sko, ski) #Connect the current one first.
+            for li in list_skLinks: #Restore the remembered ones. todo0VV for old version support: it used to be [:-1], because the last one in the list was already the desired one connected on the line above.
                 tree.links.new(li[0], li[1]).is_muted = li[2]
-        VlrtRememberLastSockets(sko, ski) #Запомнить сокеты для VLRT, которые теперь являются "последними использованными".
+        VlrtRememberLastSockets(sko, ski) #Remember the sockets for VLRT; they are now the "last used" ones.
         if prefs.vltSelectingInvolved:
             for nd in tree.nodes:
                 nd.select = False
             sko.node.select = True
             ski.node.select = True
-            tree.nodes.active = sko.node #P.s. не знаю, почему именно он; можно было и от ski. А делать из этого опцию как-то так себе.
+            tree.nodes.active = sko.node #Not sure why this one; could have been from ski. Making it an option is not great either.
     def InitTool(self, event, prefs, tree):
         self.fotagoSkOut = None
         self.fotagoSkIn = None
         self.repickState = False
-        self.isFirstCling = False #Для SkPriorityIgnoreCheck и перевобора на виртуальные.
+        self.isFirstCling = False #For SkPriorityIgnoreCheck and re-picking virtual sockets.
         if prefs.vltDeselectAllNodes:
             bpy.ops.node.select_all(action='DESELECT')
             tree.nodes.active = None
@@ -1841,8 +1961,8 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
 #With the exception of primitives, where super obvious logic is traced (right - plus - add, left - minus - sub; everything is on the numerical axis), left and bottom are simpler than the back side.
 #For example, Length is easier than Distance. All the rest are not obvious and not oriented as it turned out.
 
-#Нужен только для наведения порядка и эстетики в дереве.
-#Для тех, кого (например меня) напрягают "торчащие без дела" пустые сокеты выхода, или нулевые (чьё значение 0.0, чёрный, и т.п.) незадействованные сокеты входа.
+#Only for tidiness and aesthetics in the tree.
+#For those bothered by dangling empty output sockets or unused zero-value inputs (0.0, black, etc.).
 fitVhtModeItems = ( ('NODE',      "Auto-node",    "Automatically processing of hiding of sockets for a node"),
                     ('SOCKET',    "Socket",       "Hiding the socket"),
                     ('SOCKETVAL', "Socket value", "Switching the visibility of a socket contents") )
@@ -1861,12 +1981,12 @@ class VoronoiHiderTool(VoronoiToolAny):
             nd = ftgNd.tar
             if (not self.isTriggerOnCollapsedNodes)and(nd.hide):
                 continue
-            if nd.type=='REROUTE': #Для этого инструмента рероуты пропускаются, по очевидным причинам.
+            if nd.type=='REROUTE': #Reroutes are skipped for this tool, for obvious reasons.
                 continue
             self.fotagoAny = ftgNd
             match self.toolMode:
                 case 'SOCKET'|'SOCKETVAL':
-                    #Для режима сокетов обработка свёрнутости такая же, как у всех.
+                    #In socket mode collapse handling is the same as for all tools.
                     list_ftgSksIn, list_ftgSksOut = self.ToolGetNearestSockets(nd)
                     def GetNotLinked(list_ftgSks): #Findanysk.
                         for ftg in list_ftgSks:
@@ -1878,36 +1998,36 @@ class VoronoiHiderTool(VoronoiToolAny):
                         self.fotagoAny = MinFromFtgs(ftgSkOut, ftgSkIn)
                     else:
                         self.fotagoAny = ftgSkIn
-                    CheckUncollapseNodeAndReNext(nd, self, cond=self.fotagoAny) #Для режима сокетов тоже нужно перерисовывать, ибо нод у прицепившегося сокета может быть свёрнут.
+                    CheckUncollapseNodeAndReNext(nd, self, cond=self.fotagoAny) #In socket mode a redraw is needed too, since the node of the picked socket may be collapsed.
                 case 'NODE':
-                    #Для режима нод нет разницы, раскрывать все подряд под курсором, или нет.
+                    #In node mode it makes no difference whether all nodes under the cursor are expanded.
                     if prefs.vhtIsToggleNodesOnDrag:
                         if self.firstResult is None:
-                            #Если активация для нода ничего не изменила, то для остальных хочется иметь сокрытие, а не раскрытие. Но текущая концепция не позволяет,
-                            # информации об этом тупо нет. Поэтому реализовал это точечно вовне (здесь), а не модификацией самой реализации.
+                            #If activation changed nothing for the node, hiding is preferred to expanding for the rest; the current concept can't express this,
+                            #the information simply isn't there. So it is implemented locally here instead of changing the implementation itself.
                             LGetVisSide = lambda puts: [sk for sk in puts if sk.enabled and not sk.hide]
                             list_visibleSks = [LGetVisSide(nd.inputs), LGetVisSide(nd.outputs)]
                             self.firstResult = HideFromNode(prefs, nd, True)
-                            HideFromNode(prefs, nd, self.firstResult, True) #Заметка: Изменить для нода (для проверки ниже), но не трогать 'self.firstResult'.
+                            HideFromNode(prefs, nd, self.firstResult, True) #Note: change it for the node (for the check below), but don't touch 'self.firstResult'.
                             if list_visibleSks==[LGetVisSide(nd.inputs), LGetVisSide(nd.outputs)]:
                                 self.firstResult = True
                         HideFromNode(prefs, nd, self.firstResult, True)
-                        #См. в вики, почему опция isReDrawAfterChange была удалена.
-                        #Todo0v6SF Единственное возможное решение, так это сделать изменение нода _после_ отрисовки одного кадра.
-                        #^ Т.е. цепляться к новому ноду на один кадр, а потом уже обработать его сразу с поиском нового нода и рисовки к нему (как для примера в вики).
+                        #See the wiki for why the isReDrawAfterChange option was removed.
+                        #Todo0v6SF: the only possible solution is to modify the node _after_ drawing one frame.
+                        #i.e. attach to the new node for one frame, then process it together with searching for a new node and drawing to it (as in the wiki example).
             break
     def MatterPurposeTool(self, event, prefs, tree):
         match self.toolMode:
             case 'NODE':
                 if not prefs.vhtIsToggleNodesOnDrag:
-                    #Во время сокрытия сокета нужно иметь информацию обо всех, поэтому выполняется дважды. В первый заход собирается, во второй выполняется.
+                    #When hiding sockets, information about all of them is needed, so this runs twice: the first pass collects, the second executes.
                     HideFromNode(prefs, self.fotagoAny.tar, HideFromNode(prefs, self.fotagoAny.tar, True), True)
             case 'SOCKET':
                 self.fotagoAny.tar.hide = True
             case 'SOCKETVAL':
                 self.fotagoAny.tar.hide_value = not self.fotagoAny.tar.hide_value
     def InitTool(self, event, prefs, tree):
-        self.firstResult = None #Получить действие у первого нода "свернуть" или "развернуть", а потом транслировать его на все остальные попавшиеся.
+        self.firstResult = None #Take the "collapse" or "expand" action from the first node, then apply it to all the others encountered.
     @staticmethod
     def LyDrawInAddonDiscl(col, prefs):
         LyAddHandSplitProp(col, prefs,'vhtHideBoolSocket')
@@ -1932,13 +2052,13 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
 
 dict_toolLangSpecifDataPool[VoronoiHiderTool, ru_RU] = "Инструмент для наведения порядка и эстетики в дереве.\nСкорее всего 90% уйдёт на использование автоматического сокрытия нодов."
 
-def HideFromNode(prefs, ndTarget, lastResult, isCanDo=False): #Изначально лично моя утилита, была создана ещё до VL.
+def HideFromNode(prefs, ndTarget, lastResult, isCanDo=False): #Originally my personal utility, created before VL.
     set_equestrianHideVirtual = {'GROUP_INPUT','SIMULATION_INPUT','SIMULATION_OUTPUT','REPEAT_INPUT','REPEAT_OUTPUT'}
-    scoGeoSks = 0 #Для CheckSkZeroDefaultValue().
-    def CheckSkZeroDefaultValue(sk): #Shader и Virtual всегда True, Geometry от настроек аддона.
-        match sk.type: #Отсортированы в порядке убывания сложности.
+    scoGeoSks = 0 #For CheckSkZeroDefaultValue().
+    def CheckSkZeroDefaultValue(sk): #Shader and Virtual are always True, Geometry depends on addon settings.
+        match sk.type: #Sorted in descending order of complexity.
             case 'GEOMETRY':
-                match prefs.vhtNeverHideGeometry: #Задумывалось и для out тоже, но как-то леновато, а ещё `GeometryNodeBoundBox`, так что...
+                match prefs.vhtNeverHideGeometry: #Meant for outputs too, but too lazy, and there is also `GeometryNodeBoundBox`...
                     case 'FALSE': return True
                     case 'TRUE': return False
                     case 'ONLY_FIRST':
@@ -1946,17 +2066,17 @@ def HideFromNode(prefs, ndTarget, lastResult, isCanDo=False): #Изначаль�
                         scoGeoSks += 1
                         return scoGeoSks!=1
             case 'VALUE':
-                #Todo1v6 когда приспичит, или будет нечем заняться -- добавить список настраиваемых точечных сокрытий, через оценку с помощью питона.
-                # ^ словарь[блид сокета]:{множество имён}. А ещё придумать, как пронести default_value.
-                if (GetSkLabelName(sk) in {'Alpha', 'Factor'})and(sk.default_value==1): #Для некоторых float сокетов тоже было бы неплохо иметь точечную проверку.
+                #Todo1v6: when needed, add a list of configurable targeted hiding rules, evaluated via Python.
+                #^ dict[socket blid]:{set of names}. Also figure out how to pass default_value.
+                if (GetSkLabelName(sk) in {'Alpha', 'Factor'})and(sk.default_value==1): #Some float sockets would benefit from a targeted check too.
                     return True
                 return sk.default_value==0
             case 'VECTOR':
                 if (GetSkLabelName(sk)=='Scale')and(sk.default_value[0]==1)and(sk.default_value[1]==1)and(sk.default_value[2]==1):
-                    return True #Меня переодически напрягал 'GeometryNodeTransform', и в один прекрасной момент накопилось..
-                return (sk.default_value[0]==0)and(sk.default_value[1]==0)and(sk.default_value[2]==0) #Заметка: `sk.default_value==(0,0,0)` не прокатит.
+                    return True #'GeometryNodeTransform' used to be annoying, and eventually it piled up.
+                return (sk.default_value[0]==0)and(sk.default_value[1]==0)and(sk.default_value[2]==0) #Note: `sk.default_value==(0,0,0)` doesn't work.
             case 'BOOLEAN':
-                if not sk.hide_value: #Лень паять, всё обрабатывается в прямом виде.
+                if not sk.hide_value: #Too lazy to solder, everything is handled directly.
                     match prefs.vhtHideBoolSocket:
                         case 'ALWAYS':   return True
                         case 'NEVER':    return False
@@ -1969,58 +2089,58 @@ def HideFromNode(prefs, ndTarget, lastResult, isCanDo=False): #Изначаль�
                         case 'IF_TRUE':  return sk.default_value
                         case 'IF_FALSE': return not sk.default_value
             case 'RGBA':
-                return (sk.default_value[0]==0)and(sk.default_value[1]==0)and(sk.default_value[2]==0) #4-й компонент игнорируются, может быть любым.
+                return (sk.default_value[0]==0)and(sk.default_value[1]==0)and(sk.default_value[2]==0) #The 4th component is ignored; it can be anything.
             case 'INT':
                 return sk.default_value==0
-            case 'STRING'|'OBJECT'|'MATERIAL'|'COLLECTION'|'TEXTURE'|'IMAGE': #Заметка: STRING не такой же, как и остальные, но имеет одинаковую обработку.
+            case 'STRING'|'OBJECT'|'MATERIAL'|'COLLECTION'|'TEXTURE'|'IMAGE': #Note: STRING differs from the others but is handled identically.
                 return not sk.default_value
             case _:
                 return True
-    if lastResult: #Результат предыдущего анализа, есть ли сокеты чьё состояние изменилось бы. Нужно для 'isCanDo'.
+    if lastResult: #The result of the previous analysis: whether any sockets would change state. Needed for 'isCanDo'.
         def CheckAndDoForIo(puts, LMainCheck):
             success = False
             for sk in puts:
-                if (sk.enabled)and(not sk.hide)and(not sk.vl_sold_is_final_linked_cou)and(LMainCheck(sk)): #Ядро сокрытия находится здесь, в первых двух проверках.
-                    success |= not sk.hide #Здесь success означает будет ли оно скрыто.
+                if (sk.enabled)and(not sk.hide)and(not sk.vl_sold_is_final_linked_cou)and(LMainCheck(sk)): #The hiding core is here, in the first two checks.
+                    success |= not sk.hide #Here success means whether it will be hidden.
                     if isCanDo:
                         sk.hide = True
             return success
-        #Если виртуальные были созданы вручную, то не скрывать их. Потому что. Но если входов групп больше одного, то всё равно скрывать.
-        #Изначальный смысл LVirtual -- "LCheckOver" -- проверка "над", точечные дополнительные условия. Но в ней скопились только для виртуальных, поэтому переназвал.
+        #If virtual sockets were created manually, don't hide them. But if there is more than one group input, hide anyway.
+        #LVirtual was originally "LCheckOver", a check "on top" with targeted extra conditions. Only virtual-socket conditions accumulated, so it was renamed.
         isMoreNgInputs = False if ndTarget.type!='GROUP_INPUT' else length([True for nd in ndTarget.id_data.nodes if nd.type=='GROUP_INPUT'])>1
-        LVirtual = lambda sk: not( (sk.bl_idname=='NodeSocketVirtual')and #Смысл этой Labmda -- точечное не-сокрытие для тех, которые виртуальные,
-                                   (sk.node.type in {'GROUP_INPUT','GROUP_OUTPUT'})and # у io-всадников,
-                                   (sk!=( sk.node.outputs if sk.is_output else sk.node.inputs )[-1])and # и не последние (то ради чего),
-                                   (not isMoreNgInputs) ) # и GROUP_INPUT в дереве всего один.
-        #Ядро в трёх строчках ниже:
-        success = CheckAndDoForIo(ndTarget.inputs, lambda sk: CheckSkZeroDefaultValue(sk)and(LVirtual(sk)) ) #Для входов мейнстримная проверка их значений, и дополнительно виртуальные.
-        if any(True for sk in ndTarget.outputs if (sk.enabled)and(sk.vl_sold_is_final_linked_cou)): #Если хотя бы один сокет подсоединён вовне
-            success |= CheckAndDoForIo(ndTarget.outputs, lambda sk: LVirtual(sk) ) #Для выводов актуально только проверка виртуальных, если их нодом оказался всадник.
+        LVirtual = lambda sk: not( (sk.bl_idname=='NodeSocketVirtual')and #This lambda is a targeted non-hiding for virtual sockets
+                                   (sk.node.type in {'GROUP_INPUT','GROUP_OUTPUT'})and #of the io "equestrians",
+                                   (sk!=( sk.node.outputs if sk.is_output else sk.node.inputs )[-1])and #that are not the last (the point of it),
+                                   (not isMoreNgInputs) ) #and when there is only one GROUP_INPUT in the tree.
+        #The core in the three lines below:
+        success = CheckAndDoForIo(ndTarget.inputs, lambda sk: CheckSkZeroDefaultValue(sk)and(LVirtual(sk)) ) #For inputs: the mainstream check of their values, plus virtual sockets.
+        if any(True for sk in ndTarget.outputs if (sk.enabled)and(sk.vl_sold_is_final_linked_cou)): #If at least one socket is connected outside
+            success |= CheckAndDoForIo(ndTarget.outputs, lambda sk: LVirtual(sk) ) #For outputs only the virtual check matters, if the node turned out to be an equestrian.
         else:
-            #Всё равно переключать последний виртуальный, даже если нет соединений вовне.
-            if ndTarget.type in set_equestrianHideVirtual: #Заметка: 'GROUP_OUTPUT' бесполезен, у него всё прячется по значению.
-                if ndTarget.outputs: #Вместо for, чтобы читать из последнего.
+            #Toggle the last virtual one anyway, even without outside connections.
+            if ndTarget.type in set_equestrianHideVirtual: #Note: 'GROUP_OUTPUT' is useless here; everything is hidden by value.
+                if ndTarget.outputs: #Instead of a for loop, to read from the last one.
                     sk = ndTarget.outputs[-1]
                     if sk.bl_idname=='NodeSocketVirtual':
-                        success |= not sk.hide #Так же, как и в CheckAndDoForIo().
+                        success |= not sk.hide #Same as in CheckAndDoForIo().
                         if isCanDo:
                             sk.hide = True
-        return success #Урожай от двух CheckAndDoForIo() изнутри.
-    elif isCanDo: #Иначе раскрыть всё.
+        return success #The harvest from the two CheckAndDoForIo() calls.
+    elif isCanDo: #Otherwise expand everything.
         success = False
         for puts in [ndTarget.inputs, ndTarget.outputs]:
             for sk in puts:
-                success |= sk.hide #Здесь success означает будет ли оно раскрыто.
+                success |= sk.hide #Here success means whether it will be expanded.
                 sk.hide = (sk.bl_idname=='NodeSocketVirtual')and(not prefs.vhtIsUnhideVirtual)
         return success
 
-#"Массовый линкер" -- как линкер, только много за раз (ваш кэп).
-#См. вики на гитхабе, чтобы посмотреть 5 примеров использования массового линкера. Дайте мне знать, если обнаружите ещё одно необычное применение этому инструменту.
+#"Mass linker" -- like the linker, but many at once.
+#See the wiki on GitHub for 5 usage examples of the mass linker. Let me know if you find another unusual use for this tool.
 
 class VestData:
-    list_enumProps = [] #Для пайки, и проверка перед вызовом, есть ли вообще что.
+    list_enumProps = [] #For soldering, and a check before the call whether there is anything at all.
     nd = None
-    boxScale = 1.0 #Если забыть установить, то хотя бы коробка не сколлапсируется в ноль.
+    boxScale = 1.0 #If forgotten to be set, at least the box won't collapse to zero.
     isDarkStyle = False
     isDisplayLabels = False
     isPieChoice = False
@@ -2032,12 +2152,12 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     vestDisplayLabels:       bpy.props.BoolProperty(name="Display enum names",   default=True)
     vestDarkStyle:           bpy.props.BoolProperty(name="Dark style",           default=False)
 
-#См.: VlrtData, VlrtRememberLastSockets() и NewLinkHhAndRemember().
+#See: VlrtData, VlrtRememberLastSockets() and NewLinkHhAndRemember().
 
-def FindAnySk(nd, list_ftgSksIn, list_ftgSksOut): #Todo0NA нужно обобщение!, с лямбдой. И внешний цикл по спискам, а не два цикла.
+def FindAnySk(nd, list_ftgSksIn, list_ftgSksOut): #Todo0NA: needs generalization, with a lambda, and an outer loop over lists instead of two loops.
     ftgSkOut, ftgSkIn = None, None
     for ftg in list_ftgSksOut:
-        if (ftg.blid!='NodeSocketVirtual')and(Equestrian.IsSimRepCorrectSk(nd, ftg.tar)): #todo1v6 эта функция везде используется в паре с !=NodeSocketVirtual, нужно пределать топологию.
+        if (ftg.blid!='NodeSocketVirtual')and(Equestrian.IsSimRepCorrectSk(nd, ftg.tar)): #todo1v6: this function is always used together with !=NodeSocketVirtual; the topology needs rework.
             ftgSkOut = ftg
             break
     for ftg in list_ftgSksIn:
@@ -2054,7 +2174,7 @@ fitVitModeItems = ( ('COPY',   "Copy",   "Copy a socket name to clipboard"),
                     ('CREATE', "Create", "Create an interface from a selected socket, and paste it into a specified location") )
 
 class VlnstData:
-    lastLastExecError = "" #Для пользовательского редактирования vlnstLastExecError, низя добавить или изменить, но можно удалить.
+    lastLastExecError = "" #For user editing of vlnstLastExecError: can't be added or changed, but can be deleted.
     isUpdateWorking = False
 def VlnstUpdateLastExecError(self, _context):
     if VlnstData.isUpdateWorking:
@@ -2063,7 +2183,7 @@ def VlnstUpdateLastExecError(self, _context):
     if not VlnstData.lastLastExecError:
         self.vlnstLastExecError = ""
     elif self.vlnstLastExecError:
-        if self.vlnstLastExecError!=VlnstData.lastLastExecError: #Заметка: Остерегаться переполнения стека.
+        if self.vlnstLastExecError!=VlnstData.lastLastExecError: #Note: beware of stack overflow.
             self.vlnstLastExecError = VlnstData.lastLastExecError
     else:
         VlnstData.lastLastExecError = ""
@@ -2071,8 +2191,8 @@ def VlnstUpdateLastExecError(self, _context):
 class VoronoiAddonPrefs(VoronoiAddonPrefs):
     vlnstLastExecError: bpy.props.StringProperty(name="Last exec error", default="", update=VlnstUpdateLastExecError)
 
-#Внезапно оказалось, что моя когдато-шняя идея для инструмента "Ленивое Продолжение" инкапсулировалось в этом инструменте. Вот так неожиданность.
-#Этот инструмент, то же самое, как и ^ (где сокет и нод однозначно определял следующий нод), только для двух сокетов; и возможностей больше!
+#It turned out my old idea for a "Lazy Continuation" tool is encapsulated in this tool.
+#This tool is the same as ^ (where a socket and a node uniquely determined the next node), only for two sockets, with more features!
 
 lzAny = '!any'
 class LazyKey():
@@ -2086,24 +2206,24 @@ class LazyKey():
         self.secondSkName = ssn
         self.secondSkGend = ssg
 class LazyNode():
-    #Чёрная магия. Если в __init__(list_props=[]), то указание в одном nd.list_props += [..] меняет вообще у всех в lzSt. Нереально чёрная магия; ночные кошмары обеспечены.
+    #Black magic: with __init__(list_props=[]), setting nd.list_props += [..] on one changes it for all in lzSt.
     def __init__(self, blid, list_props, ofsPos=(0,0), hhoSk=0, hhiSk=0):
         self.blid = blid
-        #list_props Содержит в себе обработку и сокетов тоже.
-        #Указание на сокеты (в list_props и lzHh_Sk) -- +1 от индекса, а знак указывает сторону; => 0 не используется.
+        #list_props also handles sockets.
+        #Socket references (in list_props and lzHh_Sk) are index+1, with the sign denoting the side; so 0 is unused.
         self.list_props = list_props
         self.lzHhOutSk = hhoSk
         self.lzHhInSk = hhiSk
-        self.locloc = Vec2(ofsPos) #"Local location"; и offset от центра мира.
+        self.locloc = Vec2(ofsPos) #"Local location"; and an offset from the world center.
 class LazyStencil():
     def __init__(self, key, csn=2, name="", prior=0.0):
         self.lzkey = key
-        self.prior = prior #Чем выше, тем важнее.
+        self.prior = prior #The higher, the more important.
         self.name = name
-        self.trees = {} #Это также похоже на часть ключа.
+        self.trees = {} #This also looks like part of the key.
         self.isTwoSkNeeded = csn==2
         self.list_nodes = []
-        self.list_links = [] #Порядковый нод / сокет, и такое же на вход.
+        self.list_links = [] #Ordinal node / socket, and the same for the input.
         self.isSameLink = False
         self.txt_exec = ""
 
@@ -2172,7 +2292,7 @@ def DoLazyStencil(tree, skFirst, skSecond, lzSten):
             tree.links.new(nd.outputs[abs(li.lzHhOutSk)-1], skFirst if li.lzHhOutSk<0 else skSecond)
         if li.lzHhInSk:
             tree.links.new(skFirst if li.lzHhInSk<0 else skSecond, nd.inputs[abs(li.lzHhInSk)-1])
-    #Для одного нода ещё и сгодилось бы, но учитывая большое разнообразие и гибкость, наверное лучше без NewLinkHhAndRemember(), соединять в сыром виде.
+    #For a single node this would do, but given the variety and flexibility it is probably better to connect in raw form without NewLinkHhAndRemember().
     for li in lzSten.list_links:
         tree.links.new(list_result[li[0]].outputs[li[1]], list_result[li[2]].inputs[li[3]])
     if lzSten.isSameLink:
@@ -2181,7 +2301,7 @@ def DoLazyStencil(tree, skFirst, skSecond, lzSten):
 def LzCompare(a, b):
     return (a==b)or(a==lzAny)
 def LzNodeDoubleCheck(zk, a, b): return LzCompare(zk.firstNdBlid,            a.bl_idname if a else "") and LzCompare(zk.secondNdBlid,            b.bl_idname if b else "")
-def LzTypeDoubleCheck(zk, a, b): return LzCompare(zk.firstSkBlid, SkConvertTypeToBlid(a) if a else "") and LzCompare(zk.secondSkBlid, SkConvertTypeToBlid(b) if b else "") #Не 'type', а blid'ы; для аддонских деревьев.
+def LzTypeDoubleCheck(zk, a, b): return LzCompare(zk.firstSkBlid, SkConvertTypeToBlid(a) if a else "") and LzCompare(zk.secondSkBlid, SkConvertTypeToBlid(b) if b else "") #Not 'type' but blids; for addon trees.
 def LzNameDoubleCheck(zk, a, b): return LzCompare(zk.firstSkName,      GetSkLabelName(a) if a else "") and LzCompare(zk.secondSkName,      GetSkLabelName(b) if b else "")
 def LzGendDoubleCheck(zk, a, b): return LzCompare(zk.firstSkGend,            a.is_output if a else "") and LzCompare(zk.secondSkGend,            b.is_output if b else "")
 def LzLazyStencil(prefs, tree, skFirst, skSecond):
@@ -2190,22 +2310,22 @@ def LzLazyStencil(prefs, tree, skFirst, skSecond):
     ndOut = skFirst.node
     ndIn = skSecond.node if skSecond else None
     for li in list_vlnstDataPool:
-        if (li.isTwoSkNeeded)^(not skSecond): #Должен не иметь второго для одного, или иметь для двух.
-            if (not li.trees)or(tree.bl_idname in li.trees): #Должен поддерживать тип дерева.
+        if (li.isTwoSkNeeded)^(not skSecond): #Must have no second socket for one, or have one for two.
+            if (not li.trees)or(tree.bl_idname in li.trees): #Must support the tree type.
                 zk = li.lzkey
-                if LzNodeDoubleCheck(zk, ndOut, ndIn): #Совпадение нод.
+                if LzNodeDoubleCheck(zk, ndOut, ndIn): #Node match.
                     for cyc in (False, True):
                         skF = skFirst
                         skS = skSecond
-                        if cyc: #Оба выхода и оба входа, но разные гендеры могут быть в разном порядке. Но перестановка имеет значение для содержания txt_exec'ов.
+                        if cyc: #Both outputs and both inputs, but different genders can come in a different order; the permutation matters for the txt_exec contents.
                             skF, skS = skSecond, skFirst
-                        if LzTypeDoubleCheck(zk, skF, skS): #Совпадение Blid'ов сокетов.
-                            if LzNameDoubleCheck(zk, skF, skS): #Имён/меток сокетов.
-                                if LzGendDoubleCheck(zk, skF, skS): #Гендеров.
+                        if LzTypeDoubleCheck(zk, skF, skS): #Socket blid match.
+                            if LzNameDoubleCheck(zk, skF, skS): #Socket names/labels.
+                                if LzGendDoubleCheck(zk, skF, skS): #Genders.
                                     result = DoLazyStencil(tree, skF, skS, li)
                                     if li.txt_exec:
                                         try:
-                                            exec(li.txt_exec) #Тревога!1, А нет.. без паники, это внутреннее. Всё ещё всё в безопасности.
+                                            exec(li.txt_exec) #Alert! exec is used, but don't panic: the source is internal, so it is safe.
                                         except Exception as ex:
                                             VlnstData.lastLastExecError = str(ex)
                                             prefs.vlnstLastExecError = VlnstData.lastLastExecError
@@ -2220,7 +2340,7 @@ def VlnstLazyTemplate(prefs, tree, skFirst, skSecond, cursorLoc):
             nd.location += firstOffset
         bpy.ops.node.translate_attach('INVOKE_DEFAULT')
 
-class VoronoiDummyTool(VoronoiToolSk): #Шаблон для быстро-удобного(?) добавления нового инструмента.
+class VoronoiDummyTool(VoronoiToolSk): #Template for quickly (and conveniently?) adding a new tool.
     bl_idname = 'node.voronoi_dummy'
     bl_label = "Voronoi Dummy"
     usefulnessForCustomTree = True
@@ -2239,7 +2359,7 @@ class VoronoiDummyTool(VoronoiToolSk): #Шаблон для быстро-удо�
             self.fotagoSk = MinFromFtgs(ftgSkOut, ftgSkIn)
             CheckUncollapseNodeAndReNext(nd, self, cond=self.fotagoSk, flag=False)
             break
-        #todo0NA Я придумал что делать с концепцией, когда имеются разные критерии от isFirstActivation'а, и второй находится сразу рядом после первого моментально. Явное (и насильное) сравнение на своего и отмена.
+        #todo0NA: idea for when criteria differ for isFirstActivation and the second one is right next to the first: explicitly (and forcibly) compare with itself and cancel.
     def MatterPurposePoll(self):
         return not not self.fotagoSk
     def MatterPurposeTool(self, event, prefs, tree):
@@ -2263,7 +2383,7 @@ dict_toolLangSpecifDataPool[VoronoiDummyTool, ru_RU] = """"Ой дурачёк".
 
 # =======
 
-def GetVlKeyconfigAsPy(): #Взято из 'bl_keymap_utils.io'. Понятия не имею, как оно работает.
+def GetVlKeyconfigAsPy(): #Taken from 'bl_keymap_utils.io'. No idea how it works.
     def Ind(num):
         return " "*num
     def keyconfig_merge(kc1, kc2):
@@ -2337,13 +2457,13 @@ def GetVlKeyconfigAsPy(): #Взято из 'bl_keymap_utils.io'. Понятия 
     result += "\n"
     result += "if True:"+"\n"
     result += "    import bl_keymap_utils"+"\n"
-    result += "    import bl_keymap_utils.versioning"+"\n" #Чёрная магия; кажется, такая же как и с "gpu_extras".
+    result += "    import bl_keymap_utils.versioning"+"\n" #Black magic; seems to be the same as with "gpu_extras".
     result += "    kc = bpy.context.window_manager.keyconfigs.active"+"\n"
     result += f"    kd = bl_keymap_utils.versioning.keyconfig_update(list_keyconfigData, {bpy.app.version_file!r})"+"\n"
     result += "    bl_keymap_utils.io.keyconfig_init_from_data(kc, kd)"
     return result
 def GetVaSettAsPy(prefs):
-    set_ignoredAddonPrefs = {'bl_idname', 'vaUiTabs', 'vaInfoRestore', 'dsIsFieldDebug', 'dsIsTestDrawing', #tovo2v6 все ли?
+    set_ignoredAddonPrefs = {'bl_idname', 'vaUiTabs', 'vaInfoRestore', 'dsIsFieldDebug', 'dsIsTestDrawing', #tovo2v6: are these all?
                              'vaKmiMainstreamDiscl', 'vaKmiOtjersDiscl', 'vaKmiSpecialDiscl', 'vaKmiQqmDiscl', 'vaKmiCustomDiscl'}
     for cls in dict_vtClasses:
         set_ignoredAddonPrefs.add(cls.disclBoxPropName)
@@ -2354,7 +2474,7 @@ def GetVaSettAsPy(prefs):
     txt_vasp += f"#Generated "+datetime.datetime.now().strftime("%Y.%m.%d")+"\n"
     txt_vasp += "\n"
     txt_vasp += "import bpy\n"
-    #Сконструировать изменённые настройки аддона:
+    #Construct the changed addon settings:
     txt_vasp += "\n"
     txt_vasp += "#Addon prefs:\n"
     txt_vasp += f"prefs = bpy.context.preferences.addons['{voronoiAddonName}'].preferences"+"\n\n"
@@ -2367,14 +2487,14 @@ def GetVaSettAsPy(prefs):
         txt_vasp += txt.replace(", ",","+" "*(42-len), 1)
     for pr in prefs.rna_type.properties:
         if not pr.is_readonly:
-            #'_BoxDiscl'ы не стал игнорировать, пусть будут.
+            #'_BoxDiscl' entries are not ignored; let them be.
             if pr.identifier not in set_ignoredAddonPrefs:
                 isArray = getattr(pr,'is_array', False)
                 if isArray:
                     isDiff = not not [li for li in zip(pr.default_array, getattr(prefs, pr.identifier)) if li[0]!=li[1]]
                 else:
                     isDiff = pr.default!=getattr(prefs, pr.identifier)
-                if (True)or(isDiff): #Наверное сохранять только разницу небезопасно, вдруг не сохранённые свойства изменят своё значение по умолчанию.
+                if (True)or(isDiff): #Saving only the difference is probably unsafe: unsaved properties might change their default value.
                     if isArray:
                         #txt_vasp += f"prefs.{li.identifier} = ({' '.join([str(li)+',' for li in arr])})\n"
                         list_vals = [str(li)+"," for li in getattr(prefs, pr.identifier)]
@@ -2385,13 +2505,13 @@ def GetVaSettAsPy(prefs):
                             case 'STRING': AddAndProc(f"SetProp('{pr.identifier}', \"{getattr(prefs, pr.identifier)}\")"+"\n")
                             case 'ENUM':   AddAndProc(f"SetProp('{pr.identifier}', '{getattr(prefs, pr.identifier)}')"+"\n")
                             case _:        AddAndProc(f"SetProp('{pr.identifier}', {getattr(prefs, pr.identifier)})"+"\n")
-    #Сконструировать все VL хоткеи:
+    #Construct all VL hotkeys:
     txt_vasp += "\n"
     txt_vasp += "#Addon keymaps:\n"
-    #P.s. я не знаю, как обрабатывать только изменённые хоткеи; это выглядит слишком головной болью и дремучим лесом. #tovo0v6
-    # Лень реверсинженерить '..\scripts\modules\bl_keymap_utils\io.py', поэтому просто сохранять всех.
-    txt_vasp += GetVlKeyconfigAsPy() #Оно нахрен не работает; та часть, которая восстанавливает; сгенерированным скриптом ничего не сохраняется, только временный эффект.
-    #Придётся ждать того героя, кто придёт и починит всё это.
+    #I don't know how to handle only changed hotkeys; that looks like a rabbit hole. tovo0v6
+    #Too lazy to reverse-engineer '..\scripts\modules\bl_keymap_utils\io.py', so just save all of them.
+    txt_vasp += GetVlKeyconfigAsPy() #This doesn't work; the restoring part of the generated script saves nothing, only a temporary effect.
+    #Waiting for a hero to come and fix all this.
     return txt_vasp
 
 def GetFirstUpperLetters(txt):
@@ -2403,7 +2523,7 @@ def GetFirstUpperLetters(txt):
     return "".join(list_result)
 def SolderClsToolNames():
     for cls in dict_vtClasses:
-        cls.vlTripleName = GetFirstUpperLetters(cls.bl_label)+"T" #Изначально было создано "потому что прикольно", но теперь это нужно; см. SetPieData().
+        cls.vlTripleName = GetFirstUpperLetters(cls.bl_label)+"T" #Originally created "because it's cool", but now it's required; see SetPieData().
         cls.disclBoxPropName = cls.vlTripleName[:-1].lower()+"BoxDiscl"
         cls.disclBoxPropNameInfo = cls.disclBoxPropName+"Info"
 SolderClsToolNames()
@@ -2425,9 +2545,9 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     dsIsTestDrawing: bpy.props.BoolProperty(name="Testing draw", default=False, update=VaUpdateTestDraw)
     dsIncludeDev: bpy.props.BoolProperty(name="IncludeDev", default=False)
 
-#Оставлю здесь маленький список моих личных "хотелок" (по хронологии интеграции), которые перекочевали из других моих личных аддонов в VL:
+#A small list of my personal wishes (in order of integration) that migrated from my other personal addons into VL:
 #Hider
-#QuckMath и JustMathPie
+#QuickMath and JustMathPie
 #Warper
 #RANTO
 
@@ -2437,7 +2557,7 @@ def Prefs():
 class VoronoiOpAddonTabs(bpy.types.Operator):
     bl_idname = 'node.voronoi_addon_tabs'
     bl_label = "VL Addon Tabs"
-    bl_description = "VL's addon tab" #todo1v6 придумать, как перевести для каждой вкладки разное.
+    bl_description = "VL's addon tab" #todo1v6: figure out how to translate differently for each tab.
     opt: bpy.props.StringProperty()
     def invoke(self, context, event):
         #if not self.opt: return {'CANCELLED'}
@@ -2479,7 +2599,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     vaUiTabs: bpy.props.EnumProperty(name="Addon Prefs Tabs", default='SETTINGS', items=fitTabItems)
     vaInfoRestore:     bpy.props.BoolProperty(name="", description="This list is just a copy from the \"Preferences > Keymap\".\nResrore will restore everything \"Node Editor\", not just addon")
     #Box disclosures:
-    vaKmiMainstreamDiscl: bpy.props.BoolProperty(name="The Great Trio ", default=True) #Заметка: Пробел важен для переводов.
+    vaKmiMainstreamDiscl: bpy.props.BoolProperty(name="The Great Trio ", default=True) #Note: the trailing space matters for translations.
     vaKmiOtjersDiscl:     bpy.props.BoolProperty(name="Others ", default=False)
     vaKmiSpecialDiscl:    bpy.props.BoolProperty(name="Specials ", default=False)
     vaKmiQqmDiscl:        bpy.props.BoolProperty(name="Quick quick math ", default=False)
@@ -2490,7 +2610,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     vaDecorColSkBack: bpy.props.FloatVectorProperty(name="vaDecorColSkBack", default=(1.0, 1.0, 1.0, 1.0), min = 0, max=1, size=4, subtype='COLOR')
 
 class VoronoiAddonPrefs(VoronoiAddonPrefs):
-    dsIsDrawText:   bpy.props.BoolProperty(name="Text",        default=True) #Учитывая VHT и VEST, это уже больше просто для текста в рамке, чем для текста от сокетов.
+    dsIsDrawText:   bpy.props.BoolProperty(name="Text",        default=True) #Considering VHT and VEST, this is now more about text in a frame than text from sockets.
     dsIsDrawMarker: bpy.props.BoolProperty(name="Markers",     default=True)
     dsIsDrawPoint:  bpy.props.BoolProperty(name="Points",      default=True)
     dsIsDrawLine:   bpy.props.BoolProperty(name="Line",        default=True)
@@ -2511,7 +2631,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     dsCursorColorAvailability: bpy.props.IntProperty(name="Cursor color availability", default=2, min=0, max=2, description="If a line is drawn to the cursor, color part of it in the cursor color.\n0 – Disable.\n1 – For one line.\n2 – Always")
     ##
     dsDisplayStyle: bpy.props.EnumProperty(name="Display frame style", default='CLASSIC', items=( ('CLASSIC',"Classic","Classic"), ('SIMPLIFIED',"Simplified","Simplified"), ('ONLY_TEXT',"Only text","Only text") ))
-    dsFontFile:     bpy.props.StringProperty(name="Font file",    default='C:\Windows\Fonts\consola.ttf', subtype='FILE_PATH') #"Пользователи Линукса негодуют".
+    dsFontFile:     bpy.props.StringProperty(name="Font file",    default='C:\Windows\Fonts\consola.ttf', subtype='FILE_PATH') #Linux users, please adjust the path.
     dsLineWidth:    bpy.props.FloatProperty( name="Line Width",   default=1.5, min=0.5, max=8.0, subtype="FACTOR")
     dsPointScale:   bpy.props.FloatProperty( name="Point scale",  default=1.0, min=0.0, max=3.0)
     dsFontSize:     bpy.props.IntProperty(   name="Font size",    default=28,  min=10,  max=48)
@@ -2519,7 +2639,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     ##
     dsManualAdjustment: bpy.props.FloatProperty(name="Manual adjustment",         default=-0.2, description="The Y-axis offset of text for this font") #https://blender.stackexchange.com/questions/312413/blf-module-how-to-draw-text-in-the-center
     dsPointOffsetX:     bpy.props.FloatProperty(name="Point offset X axis",       default=20.0,   min=-50.0, max=50.0)
-    dsFrameOffset:      bpy.props.IntProperty(  name="Frame size",                default=0,      min=0,     max=24, subtype='FACTOR') #Заметка: Важно, чтобы это был Int.
+    dsFrameOffset:      bpy.props.IntProperty(  name="Frame size",                default=0,      min=0,     max=24, subtype='FACTOR') #Note: it is important that this is an Int.
     dsDistFromCursor:   bpy.props.FloatProperty(name="Text distance from cursor", default=25.0,   min=5.0,   max=50.0)
     ##
     dsIsAlwaysLine:        bpy.props.BoolProperty(name="Always draw line",      default=False, description="Draw a line to the cursor even from a single selected socket")
@@ -2531,10 +2651,10 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
     dsShadowOffset:      bpy.props.IntVectorProperty(  name="Shadow offset",      default=(2,-2),               min=-20, max=20, size=2)
     dsShadowBlur:        bpy.props.IntProperty(        name="Shadow blur",        default=2,                    min=0,   max=2)
 class VoronoiAddonPrefs(VoronoiAddonPrefs):
-    #Уж было я хотел добавить это, но потом мне стало таак лень. Это же нужно всё менять под "только сокеты", и критерии для нод неведомо как получать.
-    #И выгода неизвестно какая, кроме эстетики. Так что ну его нахрен. "Работает -- не трогай".
-    #А ещё реализация "только сокеты" где-то может грозить потенциальной кроличьей норой.
-    vSearchMethod: bpy.props.EnumProperty(name="Search method", default='SOCKET', items=( ('NODE_SOCKET',"Nearest node > nearest socket",""), ('SOCKET',"Only nearest socket","") )) #Нигде не используется; и кажется, никогда не будет.
+    #I wanted to add this, but it would require changing everything to "sockets only", and getting node criteria is unclear.
+    #The gain is unknown apart from aesthetics, so skip it.
+    #A "sockets only" implementation might also be a potential rabbit hole.
+    vSearchMethod: bpy.props.EnumProperty(name="Search method", default='SOCKET', items=( ('NODE_SOCKET',"Nearest node > nearest socket",""), ('SOCKET',"Only nearest socket","") )) #Not used anywhere, and probably never will be.
     vEdgePanFac: bpy.props.FloatProperty(name="Edge pan zoom factor", default=0.33, min=0.0, max=1.0, description="0.0 – Shift only; 1.0 – Scale only")
     vEdgePanSpeed: bpy.props.FloatProperty(name="Edge pan speed", default=1.0, min=0.0, max=2.5)
     vIsOverwriteZoomLimits: bpy.props.BoolProperty(name="Overwriting zoom limits", default=False)
@@ -2638,11 +2758,11 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
         LyAddHandSplitProp(colBox, self,'dsPointOffsetX')
         LyAddHandSplitProp(colBox, self,'dsFrameOffset')
         LyAddHandSplitProp(colBox, self,'dsDistFromCursor')
-        LyAddThinSep(colBox, 0.25) #Межгалкоевые отступы складываются, поэтому дополнительный отступ для выравнивания.
+        LyAddThinSep(colBox, 0.25) #Gaps between checkboxes add up, so extra spacing is needed for alignment.
         LyAddHandSplitProp(colBox, self,'dsIsAllowTextShadow')
         colShadow = colBox.column(align=True)
         LyAddHandSplitProp(colShadow, self,'dsShadowCol', active=self.dsIsAllowTextShadow)
-        LyAddHandSplitProp(colShadow, self,'dsShadowBlur') #Размытие тени разделяет их, чтобы не сливались вместе по середине.
+        LyAddHandSplitProp(colShadow, self,'dsShadowBlur') #Shadow blur separates them so they don't merge in the middle.
         row = LyAddHandSplitProp(colShadow, self,'dsShadowOffset', returnAsLy=True).row(align=True)
         row.row().prop(self,'dsShadowOffset', text="X  ", translate=False, index=0, icon_only=True)
         row.row().prop(self,'dsShadowOffset', text="Y  ", translate=False, index=1, icon_only=True)
@@ -2672,13 +2792,13 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
         kmiCats.grt = KmiCat('vaKmiMainstreamDiscl', set(), dict_setKmiCats['grt'] )
         kmiCats.oth = KmiCat('vaKmiOtjersDiscl',     set(), dict_setKmiCats['oth'] )
         kmiCats.spc = KmiCat('vaKmiSpecialDiscl',    set(), dict_setKmiCats['spc'] )
-        kmiCats.cus.LCond = lambda a: a.id<0 #Отрицательный ид для кастомных? Ну ладно. Пусть будет идентифицирующим критерием.
+        kmiCats.cus.LCond = lambda a: a.id<0 #Negative id for custom ones? Fine; use it as the identifying criterion.
         kmiCats.qqm.LCond = lambda a: any(True for txt in {'quickOprFloat','quickOprVector','quickOprBool','quickOprColor','justPieCall','isRepeatLastOperation'} if getattr(a.properties, txt, None))
         kmiCats.grt.LCond = lambda a: a.idname in kmiCats.grt.set_idn
         kmiCats.oth.LCond = lambda a: a.idname in kmiCats.oth.set_idn
         kmiCats.spc.LCond = lambda a:True
-        #В старых версиях аддона с другим методом поиска, на вкладке "keymap" порядок отображался в обратном порядке вызовов регистрации kmidef с одинаковыми `cls`.
-        #Теперь сделал так. Как работал предыдущий метод -- понятия не имею.
+        #In older addon versions with a different search method, the "keymap" tab displayed items in reverse registration order of kmidef calls with the same `cls`.
+        #Now it is done this way. How the previous method worked is unknown.
         scoAll = 0
         for li in kmUNe.keymap_items:
             if li.idname.startswith("node.voronoi_"):
@@ -2687,7 +2807,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
                         dv.set_kmis.add(li)
                         dv.sco += 1
                         break
-                scoAll += 1 #Хоткеев теперь стало та-а-ак много, что неплохо было бы узнать их количество.
+                scoAll += 1 #There are now so many hotkeys that knowing their count is useful.
         if kmUNe.is_user_modified:
             rowRestore = rowLabelMain.row(align=True)
             with LyAddQuickInactiveCol(rowRestore, align=False) as row:
@@ -2709,7 +2829,7 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
                 return
             for li in sorted(cat.set_kmis, key=lambda a:a.id):
                 colListCat.context_pointer_set('keymap', kmUNe)
-                rna_keymap_ui.draw_kmi([], bpy.context.window_manager.keyconfigs.user, kmUNe, li, colListCat, 0) #Заметка: Если colListCat будет не colListCat, то возможность удаления kmi станет недоступной.
+                rna_keymap_ui.draw_kmi([], bpy.context.window_manager.keyconfigs.user, kmUNe, li, colListCat, 0) #Note: if colListCat is not colListCat, kmi removal becomes unavailable.
         LyAddKmisCategory(colList, kmiCats.cus)
         LyAddKmisCategory(colList, kmiCats.grt)
         LyAddKmisCategory(colList, kmiCats.oth)
@@ -2839,12 +2959,12 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
                             LyAddTranDataForProp(col, pr)
                 case _:
                     dict_toolBlabToCls = {cls.bl_label.upper():cls for cls in dict_vtClasses}
-                    set_alreadyDone = set() #Учитывая разделение с помощью vaLangDebEnum, уже бесполезно.
+                    set_alreadyDone = set() #Already useless given the split with vaLangDebEnum.
                     col0 = colLangDebug.column(align=True)
                     cls = dict_toolBlabToCls[self.vaLangDebEnum]
                     col1 = LyAddAlertNested(col0, cls.bl_label)
-                    rna = eval(f"bpy.ops.{cls.bl_idname}.get_rna_type()") #Через getattr какого-то чёрта не работает `getattr(bpy.ops, cls.bl_idname).get_rna_type()`.
-                    for pr in rna.properties[1:]: #Пропуск rna_type.
+                    rna = eval(f"bpy.ops.{cls.bl_idname}.get_rna_type()") #For some reason `getattr(bpy.ops, cls.bl_idname).get_rna_type()` doesn't work via getattr.
+                    for pr in rna.properties[1:]: #Skip rna_type.
                         rowLabel = col1.row(align=True)
                         if pr.identifier not in set_alreadyDone:
                             LyAddTranDataForProp(rowLabel, pr)
@@ -2854,23 +2974,23 @@ class VoronoiAddonPrefs(VoronoiAddonPrefs):
         def LyAddDecorLyColRaw(where, sy=0.05, sx=1.0, en=False):
             where.prop(self,'vaDecorLy', text="")
             where.scale_x = sx
-            where.scale_y = sy #Если будет меньше, чем 0.05, то макет исчезнет, и угловатость пропадёт.
+            where.scale_y = sy #If less than 0.05, the layout disappears and the angularity is lost.
             where.enabled = en
         colLy = self.layout.column()
         colMain = colLy.column(align=True)
         colTabs = colMain.column(align=True)
         rowTabs = colTabs.row(align=True)
-        #Переключение вкладок создано через оператор, чтобы случайно не сменить вкладку при ведении зажатой мышки, кой есть особый соблазн с таким большим количеством "isColored".
-        #А также теперь они задекорены ещё больше под "вкладки", чего нельзя сделать с обычным макетом prop'а с 'expand=True'.
+        #Tab switching is done via an operator to avoid accidentally switching tabs while dragging with the mouse held, which is tempting with so many "isColored" items.
+        #They are also decorated more like "tabs", which a regular prop layout with 'expand=True' can't do.
         for cyc, li in enumerate(en for en in self.rna_type.properties['vaUiTabs'].enum_items):
             col = rowTabs.row().column(align=True)
             col.operator(VoronoiOpAddonTabs.bl_idname, text=TranslateIface(li.name), depress=self.vaUiTabs==li.identifier).opt = li.identifier
-            #Теперь ещё больше похожи на вкладки
-            LyAddDecorLyColRaw(col.row(align=True)) #row.operator(VoronoiOpAddonTabs.bl_idname, text="", emboss=False) #Через оператор тоже работает.
+            #Looks even more like tabs
+            LyAddDecorLyColRaw(col.row(align=True)) #row.operator(VoronoiOpAddonTabs.bl_idname, text="", emboss=False) #Works via an operator too.
             #col.scale_x = min(1.0, (5.5-cyc)/2)
         colBox = colTabs.column(align=True)
         #LyAddDecorLyColRaw(colBox.row(align=True))
-        #LyAddDecorLyColRaw(colBox.row(align=True), sy=0.25) #Коробка не может сузиться меньше, чем своё пустое состояние. Пришлось искать другой способ..
+        #LyAddDecorLyColRaw(colBox.row(align=True), sy=0.25) #The box can't be narrower than its empty state, so another way had to be found..
         try:
             match self.vaUiTabs:
                 case 'SETTINGS':
